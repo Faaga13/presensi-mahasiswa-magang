@@ -51,9 +51,9 @@ async function loadLocations(){
   if(!window.L){$('locationInfo').textContent='Peta belum termuat. Periksa koneksi internet.';return}
   if(!attendanceMap){
    attendanceMap=L.map('attendanceMap',{scrollWheelZoom:true}).setView([-6.253380747309959,106.80758682140858],16);
-   // CARTO basemap avoids the blocked OSM volunteer tile endpoint seen in the previous screenshot.
-   L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
-    subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'
+   // Public Esri World Street Map tiles; no CARTO API key required.
+   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:19,attribution:'Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, and the GIS User Community'
    }).addTo(attendanceMap);
    mapLayers=L.layerGroup().addTo(attendanceMap);
   }
