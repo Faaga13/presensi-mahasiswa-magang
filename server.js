@@ -186,6 +186,100 @@ app.post('/api/student/sick-leaves', auth('student'), (req, res) => {
     res.status(500).json({ error: 'Gagal menyimpan pengajuan izin sakit.' });
   }
 });
+
+app.patch('/api/student/sick-leaves/:id', auth('student'), (req, res) => {
+  const id = Number(req.params.id);
+  const { startDate, endDate, reason, fileName, mimeType, fileData } = req.body || {};
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID pengajuan tidak valid.' });
+  }
+
+  const row = db.prepare(
+    'SELECT * FROM sick_leaves WHERE id=? AND student_id=?'
+  ).get(id, req.user.id);
+
+  if (!row) return res.status(404).json({ error: 'Pengajuan tidak ditemukan.' });
+  if (row.status !== 'pending') {
+    return res.status(409).json({ error: 'Hanya pengajuan yang masih menunggu yang dapat diedit.' });
+  }
+
+  if (!validDate(startDate) || !validDate(endDate) || endDate < startDate) {
+    return res.status(400).json({ error: 'Tanggal tidak valid.' });
+  }
+
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 1000) {
+    return res.status(400).json({ error: 'Alasan sakit wajib diisi.' });
+  }
+
+  const overlap = db.prepare(
+    "SELECT id FROM sick_leaves WHERE student_id=? AND id<>? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)"
+  ).get(req.user.id, id, startDate, endDate);
+
+  if (overlap) {
+    return res.status(409).json({ error: 'Tanggal bertabrakan dengan pengajuan izin lainnya.' });
+  }
+
+  let newStoredName = null;
+  let newFileName = row.file_name;
+  let newMimeType = row.mime_type;
+
+  if (fileName !== undefined || mimeType !== undefined || fileData !== undefined) {
+    if (typeof fileName !== 'string' || typeof mimeType !== 'string' || typeof fileData !== 'string') {
+      return res.status(400).json({ error: 'Lampiran pengganti tidak lengkap.' });
+    }
+
+    const ext = path.extname(fileName).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(sickMimeByExt, ext) || sickMimeByExt[ext] !== mimeType) {
+      return res.status(400).json({ error: 'Lampiran harus JPG, PNG, atau PDF.' });
+    }
+
+    const match = fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match || match[1] !== mimeType) {
+      return res.status(400).json({ error: 'Format lampiran tidak valid.' });
+    }
+
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Ukuran lampiran maksimal 5 MB.' });
+    }
+
+    newStoredName = crypto.randomBytes(20).toString('hex') + ext;
+    try {
+      fs.writeFileSync(path.join(sickLeaveDir, newStoredName), buffer, { flag: 'wx' });
+    } catch {
+      return res.status(500).json({ error: 'Gagal menyimpan lampiran baru.' });
+    }
+
+    newFileName = path.basename(fileName).slice(0, 180);
+    newMimeType = mimeType;
+  }
+
+  try {
+    db.prepare(`
+      UPDATE sick_leaves
+      SET start_date=?, end_date=?, reason=?, file_name=?, stored_name=?, mime_type=?
+      WHERE id=? AND student_id=? AND status='pending'
+    `).run(
+      startDate, endDate, reason.trim(),
+      newFileName, newStoredName || row.stored_name,
+      newMimeType, id, req.user.id
+    );
+
+    if (newStoredName) {
+      try { fs.unlinkSync(path.join(sickLeaveDir, row.stored_name)); } catch {}
+    }
+
+    res.json({ message: 'Pengajuan izin sakit berhasil diperbarui.' });
+  } catch (e) {
+    if (newStoredName) {
+      try { fs.unlinkSync(path.join(sickLeaveDir, newStoredName)); } catch {}
+    }
+    console.error(e);
+    res.status(500).json({ error: 'Gagal memperbarui pengajuan.' });
+  }
+});
+
 app.get('/api/student/sick-leaves', auth('student'), (req, res) => {
   const rows = db.prepare(
     'SELECT * FROM sick_leaves WHERE student_id=? ORDER BY created_at DESC, id DESC'
@@ -201,16 +295,39 @@ app.get('/api/admin/sick-leaves', auth('admin'), (req, res) => {
 app.patch('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
   const id = Number(req.params.id);
   const { status, adminNote } = req.body || {};
-  if (!Number.isInteger(id) || id < 1 || !['approved','rejected'].includes(status)) {
+
+  if (!Number.isInteger(id) || id < 1 || !['pending', 'approved', 'rejected'].includes(status)) {
     return res.status(400).json({ error: 'Keputusan izin tidak valid.' });
   }
-  const row = db.prepare('SELECT id,status FROM sick_leaves WHERE id=?').get(id);
+
+  const row = db.prepare('SELECT id FROM sick_leaves WHERE id=?').get(id);
   if (!row) return res.status(404).json({ error: 'Pengajuan izin tidak ditemukan.' });
-  if (row.status !== 'pending') return res.status(409).json({ error: 'Pengajuan ini sudah pernah diputuskan.' });
-  db.prepare('UPDATE sick_leaves SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?')
-    .run(status, typeof adminNote === 'string' ? adminNote.trim().slice(0, 500) : null, id);
-  res.json({ message: status === 'approved' ? 'Izin sakit disetujui.' : 'Izin sakit ditolak.' });
+
+  if (status === 'pending') {
+    db.prepare(`
+      UPDATE sick_leaves
+      SET status='pending', admin_note=NULL, reviewed_at=NULL
+      WHERE id=?
+    `).run(id);
+
+    return res.json({ message: 'Keputusan dibatalkan. Pengajuan kembali menunggu.' });
+  }
+
+  db.prepare(`
+    UPDATE sick_leaves
+    SET status=?, admin_note=?, reviewed_at=CURRENT_TIMESTAMP
+    WHERE id=?
+  `).run(
+    status,
+    typeof adminNote === 'string' ? adminNote.trim().slice(0, 500) : null,
+    id
+  );
+
+  res.json({
+    message: status === 'approved' ? 'Izin sakit disetujui.' : 'Izin sakit ditolak.'
+  });
 });
+
 app.get('/api/admin/sick-leaves/:id/file', auth('admin'), (req, res) => {
   const id = Number(req.params.id);
   const row = db.prepare('SELECT file_name,stored_name,mime_type FROM sick_leaves WHERE id=?').get(id);
@@ -335,6 +452,35 @@ app.get('/api/admin/students', auth('admin'), (req, res) => {
   res.json(db.prepare('SELECT id,nim,name,active,created_at FROM students ORDER BY name').all());
 });
 
+app.patch('/api/admin/students/:id', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const { nim, name } = req.body || {};
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
+  }
+
+  if (typeof nim !== 'string' || !nim.trim() || nim.trim().length > 50 ||
+      typeof name !== 'string' || !name.trim() || name.trim().length > 150) {
+    return res.status(400).json({ error: 'NIM dan nama wajib diisi.' });
+  }
+
+  const student = db.prepare('SELECT id FROM students WHERE id=?').get(id);
+  if (!student) return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
+
+  try {
+    db.prepare('UPDATE students SET nim=?, name=? WHERE id=?')
+      .run(nim.trim(), name.trim(), id);
+
+    res.json({ message: 'Data mahasiswa berhasil diperbarui.' });
+  } catch (e) {
+    if (String(e.code).includes('SQLITE_CONSTRAINT')) {
+      return res.status(409).json({ error: 'NIM tersebut sudah digunakan mahasiswa lain.' });
+    }
+    console.error(e);
+    res.status(500).json({ error: 'Gagal memperbarui data mahasiswa.' });
+  }
+});
 app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
   const studentId = Number(req.params.id);
   if (!Number.isInteger(studentId) || studentId < 1) return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
