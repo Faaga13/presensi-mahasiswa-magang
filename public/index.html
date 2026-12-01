@@ -223,36 +223,30 @@ function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolo
 async function submitAttendance(qrToken){try{msg('studentMsg','Memeriksa GPS dan QR Code…');const pos=await getPosition();const d=await api('/api/attendance',{method:'POST',body:JSON.stringify({qrToken,type:scanType,...pos})});msg('studentMsg',`${d.message} ${d.time} WIB · ${d.status} · ${d.point} · Jarak ${d.distanceMeters} m${d.expectedCheckout?' · Target pulang '+d.expectedCheckout+' WIB':''}${d.actualWorkMinutes!=null?' · Durasi aktual '+Math.floor(d.actualWorkMinutes/60)+'j '+(d.actualWorkMinutes%60)+'m':''}`,'success');loadHistory()}catch(e){msg('studentMsg',e.message,'error')}}
 async function loadQR(){try{const d=await api('/api/admin/qr');$('qr').src=d.qr;qrSeconds=d.expiresIn;clearInterval(qrRefresh);const tick=()=>{$('qrTimer').textContent='QR diperbarui dalam '+qrSeconds+' detik';if(qrSeconds--<=0)loadQR()};tick();qrRefresh=setInterval(tick,1000)}catch(e){msg('qrTimer',e.message,'error')}}
 async function addStudent(){try{const d=await api('/api/admin/students',{method:'POST',body:JSON.stringify({nim:$('newNim').value,name:$('newName').value,password:$('newPassword').value})});msg('addMsg','Mahasiswa '+d.name+' berhasil ditambahkan.','success');$('newNim').value=$('newName').value=$('newPassword').value='';loadStudents()}catch(e){msg('addMsg',e.message,'error')}}
+
 async function loadStudents(){
   try{
     const rows = await api('/api/admin/students');
 
     $('studentsList').innerHTML =
       '<h3>Daftar mahasiswa (' + rows.length + ')</h3>' +
-      '<table><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Aksi</th></tr>' +
+      '<div style="overflow:auto"><table><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Aksi</th></tr>' +
       rows.map(s => `
         <tr>
           <td>${esc(s.nim)}</td>
           <td>${esc(s.name)}</td>
           <td>${s.active ? 'Aktif' : 'Nonaktif'}</td>
           <td>
-<td>
-  <button class="secondary" onclick="editStudent(${s.id})">
-    Edit
-  </button>
-  <button class="secondary" onclick="changeStudentPassword(${s.id})">
-  Ganti Password
-</button>
-  <button class="secondary" onclick="toggleStudentStatus(${s.id}, ${s.active ? 'true' : 'false'})">
-    ${s.active ? 'Nonaktifkan' : 'Aktifkan'}
-  </button>
-  <button class="secondary" onclick="deleteStudentPermanently(${s.id})">
-    Hapus permanen
-  </button>
-</td>
+            <button class="secondary" onclick="editStudent(${s.id})">Edit</button>
+            <button class="secondary" onclick="changeStudentPassword(${s.id})">Ganti Password</button>
+            <button class="secondary" onclick="toggleStudentStatus(${s.id}, ${s.active ? 'true' : 'false'})">
+              ${s.active ? 'Nonaktifkan' : 'Aktifkan'}
+            </button>
+            <button class="secondary" onclick="deleteStudentPermanently(${s.id})">Hapus permanen</button>
+          </td>
         </tr>
       `).join('') +
-      '</table>';
+      '</table></div>';
 
     const sel = $('deleteStudent');
     if(sel){
@@ -286,11 +280,9 @@ async function loadStudents(){
     await loadStudents();
     await loadSummary();
     await loadLocations();
-  }catch(e){
+   }catch(e){
     msg('addMsg',e.message,'error');
   }
-}
-   }
 }
 
 async function changeStudentPassword(id){
@@ -474,11 +466,10 @@ async function loadAdminSickLeaves(){
       let matchMonth=true;
       if(month){
         const firstDay=month+'-01';
-        const lastDay=new Date(
-          Number(month.slice(0,4)),
-          Number(month.slice(5,7)),
-          0
-        ).toISOString().slice(0,10);
+        const year=Number(month.slice(0,4));
+const monthNumber=Number(month.slice(5,7));
+const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
+  String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
 
         matchMonth=r.start_date<=lastDay&&r.end_date>=firstDay;
       }
