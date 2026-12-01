@@ -104,7 +104,20 @@
 <div class="card"><h2>Hapus presensi mahasiswa</h2><p class="muted">Menghapus presensi masuk dan pulang mahasiswa pada tanggal yang dipilih agar mahasiswa dapat melakukan presensi ulang. Tindakan ini tidak dapat dibatalkan.</p><div class="grid"><div><label>Mahasiswa</label><select id="deleteStudent"><option value="">Pilih mahasiswa</option></select></div><div><label>Tanggal presensi</label><input type="date" id="deleteAttendanceDate"></div></div><button class="secondary" onclick="deleteStudentAttendance()">Hapus presensi tanggal ini</button><div id="deleteAttendanceMsg"></div></div>
 <div class="card" id="adminSickLeaveCard"><h2>Persetujuan izin sakit</h2>
 <p class="muted">Surat dokter hanya ditampilkan pada dashboard admin. Periksa lampiran sebelum menyetujui atau menolak.</p>
-<div id="sickAdminList">Memuat pengajuan…</div></div>
+<div class="report-toolbar">
+  <div>
+    <label for="sickFilterMonth">Filter bulan</label>
+    <input type="month" id="sickFilterMonth" onchange="loadAdminSickLeaves()">
+  </div>
+  <div>
+    <label for="sickFilterName">Cari nama mahasiswa</label>
+    <input id="sickFilterName" placeholder="Ketik nama mahasiswa" oninput="loadAdminSickLeaves()">
+  </div>
+  <div>
+    <button class="secondary" onclick="resetSickLeaveFilters()">Reset Filter</button>
+  </div>
+</div>
+ <div id="sickAdminList">Memuat pengajuan…</div></div>
 <div class="card" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
 <div class="foot">Sistem Presensi Mahasiswa Magang · Zona waktu Asia/Jakarta</div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
@@ -227,6 +240,9 @@ async function loadStudents(){
   <button class="secondary" onclick="editStudent(${s.id})">
     Edit
   </button>
+  <button class="secondary" onclick="changeStudentPassword(${s.id})">
+  Ganti Password
+</button>
   <button class="secondary" onclick="toggleStudentStatus(${s.id}, ${s.active ? 'true' : 'false'})">
     ${s.active ? 'Nonaktifkan' : 'Aktifkan'}
   </button>
@@ -274,7 +290,40 @@ async function loadStudents(){
     msg('addMsg',e.message,'error');
   }
 }
- 
+   }
+}
+
+async function changeStudentPassword(id){
+  try{
+    const rows=await api('/api/admin/students');
+    const student=rows.find(s=>s.id===id);
+    if(!student)return;
+
+    const password=prompt(
+      'Masukkan password baru untuk '+student.name+' (minimal 8 karakter):'
+    );
+
+    if(password===null)return;
+
+    if(password.length<8){
+      alert('Password minimal 8 karakter.');
+      return;
+    }
+
+    const d=await api(
+      '/api/admin/students/'+encodeURIComponent(id)+'/password',
+      {
+        method:'PATCH',
+        body:JSON.stringify({password})
+      }
+    );
+
+    alert(d.message);
+  }catch(e){
+    alert(e.message);
+  }
+}
+
 async function toggleStudentStatus(id, currentlyActive){
   const action=currentlyActive?'menonaktifkan':'mengaktifkan kembali';
 
@@ -416,8 +465,30 @@ function cancelSickLeaveEdit(){
 async function loadAdminSickLeaves(){
   try{
     const rows=await api('/api/admin/sick-leaves');
-    $('sickAdminList').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan</th></tr>'+
-      rows.map(r=>{
+    const month=$('sickFilterMonth').value;
+    const name=$('sickFilterName').value.trim().toLowerCase();
+
+    const filtered=rows.filter(r=>{
+      const matchName=!name||String(r.name||'').toLowerCase().includes(name);
+
+      let matchMonth=true;
+      if(month){
+        const firstDay=month+'-01';
+        const lastDay=new Date(
+          Number(month.slice(0,4)),
+          Number(month.slice(5,7)),
+          0
+        ).toISOString().slice(0,10);
+
+        matchMonth=r.start_date<=lastDay&&r.end_date>=firstDay;
+      }
+
+      return matchName&&matchMonth;
+    });
+
+    $('sickAdminList').innerHTML=filtered.length
+      ?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan</th></tr>'+
+      filtered.map(r=>{
         let actions='';
 
         if(r.status==='pending'){
@@ -429,10 +500,17 @@ async function loadAdminSickLeaves(){
         }
 
         return '<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+actions+'</td></tr>';
-      }).join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
+      }).join('')+'</table></div>'
+      :'Tidak ada pengajuan yang sesuai dengan filter.';
   }catch(e){
     $('sickAdminList').textContent=e.message;
   }
+}
+
+function resetSickLeaveFilters(){
+  $('sickFilterMonth').value='';
+  $('sickFilterName').value='';
+  loadAdminSickLeaves();
 }
 async function viewSickLeaveFile(id){
   try{
