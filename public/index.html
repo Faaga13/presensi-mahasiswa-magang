@@ -99,6 +99,23 @@
   }
 }
  
+
+/* Geser tabel ke kanan dan kiri di HP */
+@media screen and (max-width: 768px) {
+  table {
+    display: table;
+    width: max-content;
+    min-width: 650px;
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    white-space: nowrap;
+  }
+}
+
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
