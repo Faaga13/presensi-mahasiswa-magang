@@ -160,16 +160,30 @@ app.post('/api/attendance', auth('student'), (req, res) => {
     : (existingIn ? targetCheckout(local.date, existingIn.local_time) : null);
   const actualWorkMinutes = type === 'pulang' && existingIn ? actualEffectiveMinutes(local.date, existingIn.local_time, local.time) : null;
   const rules = dayRules(local.date);
+  let revisedCheckout = false;
   try {
-    db.prepare(`INSERT INTO attendance (student_id, attendance_date, type, timestamp_utc, local_time, latitude, longitude, accuracy, point_id, distance_m)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(req.user.id, local.date, type, now.toISOString(), local.time, lat, lng, acc, nearest.id, nearest.distance);
+    if (type === 'pulang') {
+      // Jika mahasiswa scan pulang lagi, simpan presensi pulang yang PALING AKHIR.
+      const prior = db.prepare("SELECT id FROM attendance WHERE student_id=? AND attendance_date=? AND type='pulang'").get(req.user.id, local.date);
+      revisedCheckout = Boolean(prior);
+      db.prepare(`INSERT INTO attendance (student_id, attendance_date, type, timestamp_utc, local_time, latitude, longitude, accuracy, point_id, distance_m)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(student_id, attendance_date, type) DO UPDATE SET
+          timestamp_utc=excluded.timestamp_utc, local_time=excluded.local_time,
+          latitude=excluded.latitude, longitude=excluded.longitude, accuracy=excluded.accuracy,
+          point_id=excluded.point_id, distance_m=excluded.distance_m`)
+        .run(req.user.id, local.date, type, now.toISOString(), local.time, lat, lng, acc, nearest.id, nearest.distance);
+    } else {
+      db.prepare(`INSERT INTO attendance (student_id, attendance_date, type, timestamp_utc, local_time, latitude, longitude, accuracy, point_id, distance_m)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(req.user.id, local.date, type, now.toISOString(), local.time, lat, lng, acc, nearest.id, nearest.distance);
+    }
   } catch (e) {
     if (String(e.code).includes('SQLITE_CONSTRAINT')) return res.status(409).json({ error: `Presensi ${type} hari ini sudah tercatat.` });
     throw e;
   }
   const late = type === 'masuk' && isLate(local.time, deadline);
-  res.json({ message: `Presensi ${type} berhasil.`, type, date: local.date, time: local.time, status: type === 'masuk' ? (late ? 'Terlambat' : 'Tepat waktu') : (actualWorkMinutes >= rules.effectiveWorkMinutes ? 'Durasi terpenuhi' : 'Pulang lebih awal'), expectedCheckout, actualWorkMinutes, effectiveWorkMinutes: rules.effectiveWorkMinutes, breakMinutes: rules.breakMinutes, requiredPresenceMinutes: rules.effectiveWorkMinutes + rules.breakMinutes, point: nearest.name, distanceMeters: Math.round(nearest.distance), accuracy: acc });
+  res.json({ message: type === 'pulang' && revisedCheckout ? 'Presensi pulang diperbarui. Waktu pulang terakhir yang disimpan.' : `Presensi ${type} berhasil.`, revisedCheckout, type, date: local.date, time: local.time, status: type === 'masuk' ? (late ? 'Terlambat' : 'Tepat waktu') : (actualWorkMinutes >= rules.effectiveWorkMinutes ? 'Durasi terpenuhi' : 'Pulang lebih awal'), expectedCheckout, actualWorkMinutes, effectiveWorkMinutes: rules.effectiveWorkMinutes, breakMinutes: rules.breakMinutes, requiredPresenceMinutes: rules.effectiveWorkMinutes + rules.breakMinutes, point: nearest.name, distanceMeters: Math.round(nearest.distance), accuracy: acc });
 });
 
 app.get('/api/student/me', auth('student'), (req, res) => {
@@ -195,6 +209,18 @@ app.post('/api/admin/students', auth('admin'), (req, res) => {
 });
 app.get('/api/admin/students', auth('admin'), (req, res) => {
   res.json(db.prepare('SELECT id,nim,name,active,created_at FROM students ORDER BY name').all());
+});
+// Admin dapat menghapus seluruh presensi seorang mahasiswa pada tanggal tertentu agar bisa absen ulang.
+app.delete('/api/admin/attendance/:studentId/:date', auth('admin'), (req, res) => {
+  const studentId = Number(req.params.studentId);
+  const date = req.params.date;
+  if (!Number.isInteger(studentId) || studentId < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'Mahasiswa atau tanggal tidak valid.' });
+  }
+  const student = db.prepare('SELECT id,nim,name FROM students WHERE id=?').get(studentId);
+  if (!student) return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
+  const result = db.prepare('DELETE FROM attendance WHERE student_id=? AND attendance_date=?').run(studentId, date);
+  res.json({ message: `Berhasil menghapus ${result.changes} catatan presensi ${student.name} tanggal ${date}. Mahasiswa dapat melakukan presensi ulang.`, deleted: result.changes });
 });
 app.get('/api/admin/summary', auth('admin'), (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localDateTime().date.slice(0,7);
