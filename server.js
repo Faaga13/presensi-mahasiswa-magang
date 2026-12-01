@@ -196,31 +196,43 @@ app.get('/api/admin/students', auth('admin'), (req, res) => {
 });
 app.get('/api/admin/summary', auth('admin'), (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localDateTime().date.slice(0,7);
-  const base = db.prepare(`SELECT s.id,s.nim,s.name,
-    MAX(CASE WHEN a.type='masuk' THEN a.local_time END) AS masuk,
-    MAX(CASE WHEN a.type='pulang' THEN a.local_time END) AS pulang,
-    SUM(CASE WHEN a.type='masuk' AND a.local_time>? THEN 1 ELSE 0 END) AS terlambat,
-    COUNT(DISTINCT CASE WHEN a.type='masuk' THEN a.attendance_date END) AS hari_hadir
-    FROM students s LEFT JOIN attendance a ON a.student_id=s.id AND substr(a.attendance_date,1,7)=?
-    GROUP BY s.id ORDER BY s.name`).all(`${deadline}:00`, month);
-  const days = db.prepare(`SELECT s.id,a.attendance_date,
+  const studentsBase = db.prepare(`SELECT id,nim,name FROM students WHERE active=1 ORDER BY name`).all();
+  const dailyRows = db.prepare(`SELECT s.id,s.nim,s.name,a.attendance_date,
     MAX(CASE WHEN a.type='masuk' THEN a.local_time END) AS masuk,
     MAX(CASE WHEN a.type='pulang' THEN a.local_time END) AS pulang
     FROM students s JOIN attendance a ON a.student_id=s.id
-    WHERE substr(a.attendance_date,1,7)=? GROUP BY s.id,a.attendance_date`).all(month);
-  const workByStudent = new Map();
-  for (const day of days) {
-    if (!workByStudent.has(day.id)) workByStudent.set(day.id, { totalWorkMinutes: 0, completeDays: 0, shortDays: 0 });
-    if (day.masuk && day.pulang) {
-      const mins = minutesBetween(day.masuk, day.pulang);
-      const agg = workByStudent.get(day.id);
-      agg.totalWorkMinutes += mins;
-      if (mins >= requiredPresenceMinutes) agg.completeDays++; else agg.shortDays++;
-    }
-  }
-  const students = base.map(row => ({ ...row, expected_pulang: row.masuk ? addMinutesToTime(row.masuk, requiredPresenceMinutes) : null, ...(workByStudent.get(row.id) || { totalWorkMinutes: 0, completeDays: 0, shortDays: 0 }) }));
-  res.json({ month, earliestCheckin, deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes, students, totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length, terlambat: students.reduce((n,r)=>n+(r.terlambat?1:0),0), completeDays: students.reduce((n,r)=>n+r.completeDays,0), shortDays: students.reduce((n,r)=>n+r.shortDays,0) } });
+    WHERE substr(a.attendance_date,1,7)=?
+    GROUP BY s.id,s.nim,s.name,a.attendance_date
+    ORDER BY a.attendance_date,s.name`).all(month);
+  const daily = dailyRows.map(row => {
+    const workMinutes = row.masuk && row.pulang ? minutesBetween(row.masuk,row.pulang) : null;
+    const late = row.masuk ? isLate(row.masuk, deadline) : false;
+    const short = workMinutes !== null && workMinutes < requiredPresenceMinutes;
+    return { ...row,
+      target_pulang: row.masuk ? addMinutesToTime(row.masuk, requiredPresenceMinutes) : null,
+      workMinutes, late, short,
+      status: !row.masuk ? 'Belum masuk' : !row.pulang ? 'Belum pulang' : short ? 'Durasi kurang' : 'Durasi terpenuhi'
+    };
+  });
+  const students = studentsBase.map(student => {
+    const own = daily.filter(d => d.id === student.id);
+    const completeDays = own.filter(d => d.workMinutes !== null && !d.short).length;
+    const shortDays = own.filter(d => d.short).length;
+    const lateDays = own.filter(d => d.late).length;
+    const totalWorkMinutes = own.reduce((n,d) => n + (d.workMinutes || 0),0);
+    return { ...student, hari_hadir: own.filter(d=>d.masuk).length,
+      terlambat: lateDays, completeDays, shortDays, totalWorkMinutes };
+  });
+  res.json({ month, earliestCheckin, deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes,
+    students, days: daily,
+    totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length,
+      attendanceDays: daily.filter(d=>d.masuk).length,
+      terlambat: daily.filter(d=>d.late).length,
+      completeDays: daily.filter(d=>d.workMinutes!==null && !d.short).length,
+      shortDays: daily.filter(d=>d.short).length }
+  });
 });
+
 // Lokasi hanya berasal dari titik presensi yang direkam, bukan pelacakan terus-menerus.
 app.get('/api/admin/locations', auth('admin'), (req, res) => {
   const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.date || '') ? req.query.date : localDateTime().date;
