@@ -194,7 +194,7 @@ app.get('/api/student/sick-leaves', auth('student'), (req, res) => {
 });
 app.get('/api/admin/sick-leaves', auth('admin'), (req, res) => {
   const rows = db.prepare(
-    'SELECT l.*,s.nim,s.name FROM sick_leaves l JOIN students s ON s.id=l.student_id ORDER BY CASE l.status WHEN "pending" THEN 0 ELSE 1 END, l.created_at DESC'
+    'SELECT l.*,s.nim,s.name FROM sick_leaves l JOIN students s ON s.id=l.student_id ORDER BY CASE l.status WHEN \'pending\' THEN 0 ELSE 1 END, l.created_at DESC'
   ).all();
   res.json(rows.map(safeLeave));
 });
