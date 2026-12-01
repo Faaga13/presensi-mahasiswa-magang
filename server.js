@@ -13,7 +13,6 @@ const { addMinutesToTime, minutesBetween, isLate } = require('./lib/attendance-r
 const { WORK_START: workStart, isWorkday, dayRules, targetCheckout, actualEffectiveMinutes } = require('./lib/work-schedule');
 
 const app = express();
-// Trust only the local Cloudflare tunnel proxy; avoids trusting arbitrary client headers.
 app.set('trust proxy', 'loopback');
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -95,20 +94,16 @@ function auth(role) {
       if (role && payload.role !== role) {
         return res.status(403).json({ error: 'Akses tidak diizinkan.' });
       }
-
-      // Pastikan akun mahasiswa masih ada dan aktif.
       if (payload.role === 'student') {
         const student = db.prepare(
           'SELECT id FROM students WHERE id=? AND active=1'
         ).get(payload.id);
-
         if (!student) {
           return res.status(401).json({
             error: 'Akun mahasiswa sudah tidak aktif atau telah dihapus.'
           });
         }
       }
-
       req.user = payload;
       next();
     } catch {
@@ -139,8 +134,7 @@ app.post('/api/login/admin', (req, res) => {
   res.json({ token, user: { username, role: 'admin' } });
 });
 
-// Admin membuat QR dinamis yang berlaku singkat; token diverifikasi ulang saat presensi.
-// QR publik untuk layar presensi khusus; tidak membuka dashboard/admin.
+// QR dinamis
 app.get('/api/qr', async (req, res) => {
   const ttl = Math.max(20, Math.min(180, Number(process.env.QR_TTL_SECONDS || 60)));
   const payload = jwt.sign({ purpose: 'attendance', nonce: crypto.randomBytes(12).toString('hex') }, QR_SECRET, { expiresIn: ttl });
@@ -185,7 +179,6 @@ app.post('/api/attendance', auth('student'), (req, res) => {
   let revisedCheckout = false;
   try {
     if (type === 'pulang') {
-      // Jika mahasiswa scan pulang lagi, simpan presensi pulang yang PALING AKHIR.
       const prior = db.prepare("SELECT id FROM attendance WHERE student_id=? AND attendance_date=? AND type='pulang'").get(req.user.id, local.date);
       revisedCheckout = Boolean(prior);
       db.prepare(`INSERT INTO attendance (student_id, attendance_date, type, timestamp_utc, local_time, latitude, longitude, accuracy, point_id, distance_m)
@@ -233,65 +226,36 @@ app.get('/api/admin/students', auth('admin'), (req, res) => {
   res.json(db.prepare('SELECT id,nim,name,active,created_at FROM students ORDER BY name').all());
 });
 
-// Admin menghapus akun mahasiswa beserta seluruh riwayat presensinya.
 app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
   const studentId = Number(req.params.id);
-
-  if (!Number.isInteger(studentId) || studentId < 1) {
-    return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
-  }
-
+  if (!Number.isInteger(studentId) || studentId < 1) return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
   try {
     const removeStudent = db.transaction((id) => {
-      const student = db.prepare(
-        'SELECT id, nim, name FROM students WHERE id=?'
-      ).get(id);
-
+      const student = db.prepare('SELECT id, nim, name FROM students WHERE id=?').get(id);
       if (!student) return null;
-
-      const attendance = db.prepare(
-        'DELETE FROM attendance WHERE student_id=?'
-      ).run(id);
-
+      const attendance = db.prepare('DELETE FROM attendance WHERE student_id=?').run(id);
       db.prepare('DELETE FROM students WHERE id=?').run(id);
-
-      return {
-        student,
-        deletedAttendance: attendance.changes
-      };
+      return { student, deletedAttendance: attendance.changes };
     });
-
     const result = removeStudent(studentId);
-
-    if (!result) {
-      return res.status(404).json({
-        error: 'Mahasiswa tidak ditemukan.'
-      });
-    }
-
-    res.json({
-      message: `Mahasiswa ${result.student.name} (${result.student.nim}) berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensinya.`,
-      deletedAttendance: result.deletedAttendance
-    });
+    if (!result) return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
+    res.json({ message: `Mahasiswa ${result.student.name} (${result.student.nim}) berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensinya.`, deletedAttendance: result.deletedAttendance });
   } catch (e) {
     console.error('Gagal menghapus mahasiswa:', e);
-    res.status(500).json({
-      error: 'Gagal menghapus mahasiswa.'
-    });
+    res.status(500).json({ error: 'Gagal menghapus mahasiswa.' });
   }
 });
-// Admin dapat menghapus seluruh presensi seorang mahasiswa pada tanggal tertentu agar bisa absen ulang.
+
 app.delete('/api/admin/attendance/:studentId/:date', auth('admin'), (req, res) => {
   const studentId = Number(req.params.studentId);
   const date = req.params.date;
-  if (!Number.isInteger(studentId) || studentId < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ error: 'Mahasiswa atau tanggal tidak valid.' });
-  }
+  if (!Number.isInteger(studentId) || studentId < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Mahasiswa atau tanggal tidak valid.' });
   const student = db.prepare('SELECT id,nim,name FROM students WHERE id=?').get(studentId);
   if (!student) return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
   const result = db.prepare('DELETE FROM attendance WHERE student_id=? AND attendance_date=?').run(studentId, date);
   res.json({ message: `Berhasil menghapus ${result.changes} catatan presensi ${student.name} tanggal ${date}. Mahasiswa dapat melakukan presensi ulang.`, deleted: result.changes });
 });
+
 app.get('/api/admin/summary', auth('admin'), (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localDateTime().date.slice(0,7);
   const studentsBase = db.prepare(`SELECT id,nim,name FROM students WHERE active=1 ORDER BY name`).all();
@@ -319,24 +283,17 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
     const shortDays = own.filter(d => d.short).length;
     const lateDays = own.filter(d => d.late).length;
     const totalWorkMinutes = own.reduce((n,d) => n + (d.workMinutes || 0),0);
-    return { ...student, hari_hadir: own.filter(d=>d.masuk).length,
-      terlambat: lateDays, completeDays, shortDays, totalWorkMinutes };
+    return { ...student, hari_hadir: own.filter(d=>d.masuk).length, terlambat: lateDays, completeDays, shortDays, totalWorkMinutes };
   });
   res.json({ month, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
     students, days: daily,
-    totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length,
-      attendanceDays: daily.filter(d=>d.masuk).length,
-      terlambat: daily.filter(d=>d.late).length,
-      completeDays: daily.filter(d=>d.workMinutes!==null && !d.short).length,
-      shortDays: daily.filter(d=>d.short).length }
+    totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length, attendanceDays: daily.filter(d=>d.masuk).length, terlambat: daily.filter(d=>d.late).length, completeDays: daily.filter(d=>d.workMinutes!==null && !d.short).length, shortDays: daily.filter(d=>d.short).length }
   });
 });
 
-// Lokasi hanya berasal dari titik presensi yang direkam, bukan pelacakan terus-menerus.
 app.get('/api/admin/locations', auth('admin'), (req, res) => {
-  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.date || '') ? req.query.date : localDateTime().date;
-  const rows = db.prepare(`SELECT s.nim,s.name,a.attendance_date,a.type,a.local_time,
-    a.latitude,a.longitude,a.accuracy,a.point_id,a.distance_m
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : localDateTime().date;
+  const rows = db.prepare(`SELECT s.nim,s.name,a.attendance_date,a.type,a.local_time,a.latitude,a.longitude,a.accuracy,a.point_id,a.distance_m
     FROM attendance a JOIN students s ON s.id=a.student_id
     WHERE a.attendance_date=? ORDER BY a.local_time,s.name`).all(date);
   res.json({ date, points, radiusMeters: RADIUS_M, locations: rows });
@@ -345,14 +302,16 @@ app.get('/api/admin/locations', auth('admin'), (req, res) => {
 app.get('/api/admin/export.csv', auth('admin'), (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localDateTime().date.slice(0,7);
   const rows = db.prepare(`SELECT s.nim,s.name,a.attendance_date,a.type,a.local_time,a.latitude,a.longitude,a.accuracy,a.point_id,a.distance_m
-    FROM attendance a JOIN students s ON s.id=a.student_id WHERE substr(a.attendance_date,1,7)=? ORDER BY a.attendance_date,s.name,a.type`).all(month);
+    FROM attendance a JOIN students s ON a.student_id=s.id WHERE substr(a.attendance_date,1,7)=? ORDER BY a.attendance_date,s.name,a.type`).all(month);
   const q = v => {
     let value = String(v ?? '');
-    if (/^[\s]*[=+@-]/.test(value)) value = `'${value}`; // cegah formula injection saat dibuka di spreadsheet
+    if (/^[\s]*[=+@-]/.test(value)) value = `'${value}`;
     return '"' + value.replace(/"/g,'""') + '"';
   };
   const csv = ['NIM,Nama,Tanggal,Jenis,Waktu WIB,Target Pulang WIB,Durasi Aktual (menit),Latitude,Longitude,Akurasi GPS (m),Titik,Jarak (m)', ...rows.map(r=>[r.nim,r.name,r.attendance_date,r.type,r.local_time,r.type==='masuk'?targetCheckout(r.attendance_date,r.local_time):'',r.type==='pulang'?(db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date)?.local_time ? actualEffectiveMinutes(r.attendance_date,db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date).local_time,r.local_time) : ''):'',r.latitude,r.longitude,r.accuracy,r.point_id,r.distance_m].map(q).join(','))].join('\r\n');
-  res.setHeader('Content-Type','text/csv; charset=utf-8'); res.setHeader('Content-Disposition',`attachment; filename="presensi-${month}.csv"`); res.send('\ufeff'+csv);
+  res.setHeader('Content-Type','text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition',`attachment; filename="presensi-${month}.csv"`);
+  res.send('\ufeff'+csv);
 });
 
 app.get('*', (req,res) => res.sendFile(path.join(__dirname,'public','index.html')));
