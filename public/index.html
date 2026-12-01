@@ -223,8 +223,12 @@ async function loadStudents(){
           <td>${esc(s.name)}</td>
           <td>${s.active ? 'Aktif' : 'Nonaktif'}</td>
           <td>
+<td>
   <button class="secondary" onclick="editStudent(${s.id})">
     Edit
+  </button>
+  <button class="secondary" onclick="toggleStudentStatus(${s.id}, ${s.active ? 'true' : 'false'})">
+    ${s.active ? 'Nonaktifkan' : 'Aktifkan'}
   </button>
   <button class="secondary" onclick="deleteStudentPermanently(${s.id})">
     Hapus permanen
@@ -270,6 +274,25 @@ async function loadStudents(){
     msg('addMsg',e.message,'error');
   }
 }
+ 
+async function toggleStudentStatus(id, currentlyActive){
+  const action=currentlyActive?'menonaktifkan':'mengaktifkan kembali';
+
+  if(!confirm('Yakin ingin '+action+' mahasiswa ini?'))return;
+
+  try{
+    const d=await api('/api/admin/students/'+encodeURIComponent(id)+'/status',{
+      method:'PATCH',
+      body:JSON.stringify({active:!currentlyActive})
+    });
+
+    alert(d.message);
+    await loadStudents();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
 async function deleteStudentPermanently(id){
   const yakin = confirm(
     'PERINGATAN: Akun mahasiswa dan SELURUH riwayat presensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan. Lanjutkan?'
