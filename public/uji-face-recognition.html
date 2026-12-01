@@ -1,1 +1,137 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Face Recognition</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:600px;margin:20px auto;padding:16px;background:#f4f6f8;color:#222}
+.card{background:white;padding:16px;border-radius:12px;margin:14px 0}
+video{width:100%;background:#111;border-radius:10px;transform:scaleX(-1)}
+button{padding:12px;margin:5px 3px;border:0;border-radius:8px;background:#1459a6;color:white}
+#hasil{padding:12px;background:#eef3f8;border-radius:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h2>Uji Face Recognition</h2>
+<p>Halaman percobaan kamera dan pengenalan wajah Android/iPhone.</p>
+
+<div class="card">
+<h3>1. Kamera depan</h3>
+<video id="kamera" autoplay muted playsinline></video>
+<button onclick="mulaiKamera()">Aktifkan Kamera</button>
+<button onclick="matikanKamera()">Matikan Kamera</button>
+</div>
+
+<div class="card">
+<h3>2. Pendaftaran wajah percobaan</h3>
+<button id="daftar" disabled onclick="daftarWajah()">Simpan Wajah</button>
+<button id="uji" disabled onclick="ujiWajah()">Uji Kecocokan</button>
+<button onclick="hapusWajah()">Hapus Data Uji</button>
+</div>
+
+<div class="card">
+<h3>3. Hasil pengujian</h3>
+<div id="hasil">Memuat model AI...</div>
+</div>
+
+<div class="card">
+<strong>Catatan keamanan:</strong>
+<p>Ini hanya pengujian awal pencocokan wajah, belum memiliki fitur anti-foto atau liveness detection. Jangan gunakan untuk presensi sungguhan.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script>
+const MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+const video=document.getElementById('kamera');
+const hasil=document.getElementById('hasil');
+let stream=null;
+let siap=false;
+
+async function muatModel(){
+  try{
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL)
+    ]);
+    siap=true;
+    document.getElementById('daftar').disabled=false;
+    hasil.textContent='Model siap. Silakan aktifkan kamera.';
+  }catch(e){
+    hasil.textContent='Gagal memuat model: '+e.message;
+  }
+}
+
+async function mulaiKamera(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:'user'}
+    });
+    video.srcObject=stream;
+    await video.play();
+    hasil.textContent='Kamera aktif.';
+    document.getElementById('daftar').disabled=!siap;
+  }catch(e){
+    hasil.textContent='Kamera gagal dibuka: '+e.message;
+  }
+}
+
+function matikanKamera(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+  video.srcObject=null;
+  document.getElementById('daftar').disabled=true;
+  document.getElementById('uji').disabled=true;
+  hasil.textContent='Kamera dimatikan.';
+}
+
+async function ambilWajah(){
+  if(!stream)throw new Error('Aktifkan kamera dahulu.');
+  const data=await faceapi.detectSingleFace(
+    video,
+    new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5})
+  ).withFaceLandmarks().withFaceDescriptor();
+
+  if(!data)throw new Error('Wajah tidak terdeteksi. Coba tambah pencahayaan.');
+  return Array.from(data.descriptor);
+}
+
+async function daftarWajah(){
+  try{
+    hasil.textContent='Mendeteksi wajah...';
+    const wajah=await ambilWajah();
+    localStorage.setItem('uji_face_descriptor',JSON.stringify(wajah));
+    document.getElementById('uji').disabled=false;
+    hasil.textContent='Wajah percobaan tersimpan di browser perangkat ini.';
+  }catch(e){hasil.textContent=e.message;}
+}
+
+async function ujiWajah(){
+  try{
+    hasil.textContent='Membandingkan wajah...';
+    const tersimpan=JSON.parse(localStorage.getItem('uji_face_descriptor')||'null');
+    if(!tersimpan)throw new Error('Daftarkan wajah dahulu.');
+    const sekarang=await ambilWajah();
+    const jarak=faceapi.euclideanDistance(tersimpan,sekarang);
+    hasil.textContent=
+      (jarak<0.50?'WAJAH COCOK':'WAJAH TIDAK COCOK')+
+      '\nJarak: '+jarak.toFixed(3)+
+      '\nAmbang eksperimen: 0.50';
+  }catch(e){hasil.textContent=e.message;}
+}
+
+function hapusWajah(){
+  localStorage.removeItem('uji_face_descriptor');
+  document.getElementById('uji').disabled=true;
+  hasil.textContent='Data wajah percobaan dihapus.';
+}
+
+muatModel();
+window.addEventListener('pagehide',matikanKamera);
+</script>
+</body>
+</html>
+
