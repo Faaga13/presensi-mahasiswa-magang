@@ -58,7 +58,7 @@ const points = [
   { id: 2, name: 'Titik 2', lat: -6.303307995191641, lng: 106.89567714747835 },
   { id: 3, name: 'Titik 3', lat: -6.170888085305883, lng: 106.80531900435598 }
 ];
-const RADIUS_M = 100;
+const RADIUS_M = 150;
 const earliestCheckin = process.env.EARLIEST_CHECKIN || '07:30';
 const deadline = process.env.CHECKIN_DEADLINE || '08:30';
 const effectiveWorkMinutes = Number(process.env.EFFECTIVE_WORK_MINUTES || 495);
@@ -116,6 +116,14 @@ app.post('/api/login/admin', (req, res) => {
 });
 
 // Admin membuat QR dinamis yang berlaku singkat; token diverifikasi ulang saat presensi.
+// QR publik untuk layar presensi khusus; tidak membuka dashboard/admin.
+app.get('/api/qr', async (req, res) => {
+  const ttl = Math.max(20, Math.min(180, Number(process.env.QR_TTL_SECONDS || 60)));
+  const payload = jwt.sign({ purpose: 'attendance', nonce: crypto.randomBytes(12).toString('hex') }, QR_SECRET, { expiresIn: ttl });
+  const dataUrl = await QRCode.toDataURL(payload, { width: 420, margin: 2 });
+  res.json({ qr: dataUrl, expiresIn: ttl, serverTime: new Date().toISOString() });
+});
+
 app.get('/api/admin/qr', auth('admin'), async (req, res) => {
   const ttl = Math.max(20, Math.min(180, Number(process.env.QR_TTL_SECONDS || 60)));
   const payload = jwt.sign({ purpose: 'attendance', nonce: crypto.randomBytes(12).toString('hex') }, QR_SECRET, { expiresIn: ttl });
@@ -135,7 +143,7 @@ app.post('/api/attendance', auth('student'), (req, res) => {
   const lat = Number(latitude), lng = Number(longitude), acc = Number.isFinite(Number(accuracy)) ? Number(accuracy) : null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return res.status(400).json({ error: 'Koordinat GPS tidak valid.' });
   const nearest = points.map(p => ({ ...p, distance: distanceMeters(lat, lng, p.lat, p.lng) })).sort((a,b) => a.distance-b.distance)[0];
-  if (nearest.distance > RADIUS_M) return res.status(403).json({ error: `Di luar area presensi. Jarak ke titik terdekat ${Math.round(nearest.distance)} meter; batas 100 meter.` });
+  if (nearest.distance > RADIUS_M) return res.status(403).json({ error: `Di luar area presensi. Jarak ke titik terdekat ${Math.round(nearest.distance)} meter; batas 150 meter.` });
 
   const now = new Date();
   const local = localDateTime(now);
@@ -211,6 +219,16 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
   const students = base.map(row => ({ ...row, expected_pulang: row.masuk ? addMinutesToTime(row.masuk, requiredPresenceMinutes) : null, ...(workByStudent.get(row.id) || { totalWorkMinutes: 0, completeDays: 0, shortDays: 0 }) }));
   res.json({ month, earliestCheckin, deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes, students, totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length, terlambat: students.reduce((n,r)=>n+(r.terlambat?1:0),0), completeDays: students.reduce((n,r)=>n+r.completeDays,0), shortDays: students.reduce((n,r)=>n+r.shortDays,0) } });
 });
+// Lokasi hanya berasal dari titik presensi yang direkam, bukan pelacakan terus-menerus.
+app.get('/api/admin/locations', auth('admin'), (req, res) => {
+  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.date || '') ? req.query.date : localDateTime().date;
+  const rows = db.prepare(`SELECT s.nim,s.name,a.attendance_date,a.type,a.local_time,
+    a.latitude,a.longitude,a.accuracy,a.point_id,a.distance_m
+    FROM attendance a JOIN students s ON s.id=a.student_id
+    WHERE a.attendance_date=? ORDER BY a.local_time,s.name`).all(date);
+  res.json({ date, points, radiusMeters: RADIUS_M, locations: rows });
+});
+
 app.get('/api/admin/export.csv', auth('admin'), (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : localDateTime().date.slice(0,7);
   const rows = db.prepare(`SELECT s.nim,s.name,a.attendance_date,a.type,a.local_time,a.latitude,a.longitude,a.accuracy,a.point_id,a.distance_m
