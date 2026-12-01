@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const { addMinutesToTime, minutesBetween, isLate } = require('./lib/attendance-rules');
 const { WORK_START: workStart, isWorkday, dayRules, targetCheckout, actualEffectiveMinutes } = require('./lib/work-schedule');
@@ -24,7 +25,7 @@ if (!JWT_SECRET || !QR_SECRET || !process.env.ADMIN_PASSWORD) {
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '8mb' })); // SICK_LEAVE_FEATURE_V1: unggah surat dokter
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -53,6 +54,21 @@ CREATE TABLE IF NOT EXISTS attendance (
   distance_m REAL NOT NULL,
   UNIQUE(student_id, attendance_date, type)
 );
+CREATE TABLE IF NOT EXISTS sick_leaves (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  admin_note TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sick_leaves_student_dates ON sick_leaves(student_id, start_date, end_date);
 `);
 
 const points = [
@@ -113,6 +129,99 @@ function auth(role) {
     }
   };
 }
+
+
+// SICK_LEAVE_FEATURE_V1
+const sickLeaveDir = path.join(__dirname, 'private', 'sick-leave');
+fs.mkdirSync(sickLeaveDir, { recursive: true });
+const sickMimeByExt = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.pdf': 'application/pdf' };
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+function safeLeave(row) {
+  return {
+    id: row.id, start_date: row.start_date, end_date: row.end_date,
+    reason: row.reason, file_name: row.file_name, status: row.status,
+    admin_note: row.admin_note, created_at: row.created_at,
+    reviewed_at: row.reviewed_at, nim: row.nim, name: row.name
+  };
+}
+app.post('/api/student/sick-leaves', auth('student'), (req, res) => {
+  const { startDate, endDate, reason, fileName, mimeType, fileData } = req.body || {};
+  if (!validDate(startDate) || !validDate(endDate) || endDate < startDate) {
+    return res.status(400).json({ error: 'Tanggal mulai atau selesai tidak valid.' });
+  }
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 1000) {
+    return res.status(400).json({ error: 'Alasan sakit wajib diisi (maksimal 1.000 karakter).' });
+  }
+  if (typeof fileName !== 'string' || typeof fileData !== 'string') {
+    return res.status(400).json({ error: 'Surat dokter wajib dilampirkan.' });
+  }
+  const ext = path.extname(fileName).toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(sickMimeByExt, ext) || sickMimeByExt[ext] !== mimeType) {
+    return res.status(400).json({ error: 'Lampiran harus berupa JPG, PNG, atau PDF.' });
+  }
+  const match = fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match || match[1] !== mimeType) return res.status(400).json({ error: 'Format lampiran tidak valid.' });
+  const buffer = Buffer.from(match[2], 'base64');
+  if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Ukuran surat dokter maksimal 5 MB.' });
+  }
+  const overlap = db.prepare(
+    "SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)"
+  ).get(req.user.id, startDate, endDate);
+  if (overlap) return res.status(409).json({ error: 'Rentang tanggal bertabrakan dengan pengajuan izin sakit yang masih diproses atau sudah disetujui.' });
+  const storedName = crypto.randomBytes(20).toString('hex') + ext;
+  fs.writeFileSync(path.join(sickLeaveDir, storedName), buffer, { flag: 'wx' });
+  try {
+    const info = db.prepare(
+      'INSERT INTO sick_leaves (student_id,start_date,end_date,reason,file_name,stored_name,mime_type) VALUES (?,?,?,?,?,?,?)'
+    ).run(req.user.id, startDate, endDate, reason.trim(), path.basename(fileName).slice(0, 180), storedName, mimeType);
+    res.status(201).json({ message: 'Pengajuan izin sakit berhasil dikirim kepada admin.', id: info.lastInsertRowid });
+  } catch (e) {
+    try { fs.unlinkSync(path.join(sickLeaveDir, storedName)); } catch {}
+    console.error('Gagal menyimpan pengajuan izin sakit:', e);
+    res.status(500).json({ error: 'Gagal menyimpan pengajuan izin sakit.' });
+  }
+});
+app.get('/api/student/sick-leaves', auth('student'), (req, res) => {
+  const rows = db.prepare(
+    'SELECT * FROM sick_leaves WHERE student_id=? ORDER BY created_at DESC, id DESC'
+  ).all(req.user.id);
+  res.json(rows.map(safeLeave));
+});
+app.get('/api/admin/sick-leaves', auth('admin'), (req, res) => {
+  const rows = db.prepare(
+    'SELECT l.*,s.nim,s.name FROM sick_leaves l JOIN students s ON s.id=l.student_id ORDER BY CASE l.status WHEN "pending" THEN 0 ELSE 1 END, l.created_at DESC'
+  ).all();
+  res.json(rows.map(safeLeave));
+});
+app.patch('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const { status, adminNote } = req.body || {};
+  if (!Number.isInteger(id) || id < 1 || !['approved','rejected'].includes(status)) {
+    return res.status(400).json({ error: 'Keputusan izin tidak valid.' });
+  }
+  const row = db.prepare('SELECT id,status FROM sick_leaves WHERE id=?').get(id);
+  if (!row) return res.status(404).json({ error: 'Pengajuan izin tidak ditemukan.' });
+  if (row.status !== 'pending') return res.status(409).json({ error: 'Pengajuan ini sudah pernah diputuskan.' });
+  db.prepare('UPDATE sick_leaves SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?')
+    .run(status, typeof adminNote === 'string' ? adminNote.trim().slice(0, 500) : null, id);
+  res.json({ message: status === 'approved' ? 'Izin sakit disetujui.' : 'Izin sakit ditolak.' });
+});
+app.get('/api/admin/sick-leaves/:id/file', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const row = db.prepare('SELECT file_name,stored_name,mime_type FROM sick_leaves WHERE id=?').get(id);
+  if (!row) return res.status(404).json({ error: 'Lampiran tidak ditemukan.' });
+  const filePath = path.join(sickLeaveDir, row.stored_name);
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Berkas surat dokter tidak ditemukan di server.' });
+  res.setHeader('Content-Type', row.mime_type);
+  res.setHeader('Content-Disposition', "inline; filename*=UTF-8''" + encodeURIComponent(row.file_name));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(filePath);
+});
 
 app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, workStart, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00', timezone: 'Asia/Jakarta' }));
 
@@ -285,7 +394,13 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
     const totalWorkMinutes = own.reduce((n,d) => n + (d.workMinutes || 0),0);
     return { ...student, hari_hadir: own.filter(d=>d.masuk).length, terlambat: lateDays, completeDays, shortDays, totalWorkMinutes };
   });
-  res.json({ month, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
+  const sickLeaves = db.prepare(`
+    SELECT l.id,l.start_date,l.end_date,l.reason,l.status,l.admin_note,s.nim,s.name
+    FROM sick_leaves l JOIN students s ON s.id=l.student_id
+    WHERE l.status='approved' AND substr(l.start_date,1,7)<=? AND substr(l.end_date,1,7)>=?
+    ORDER BY l.start_date,s.name
+  `).all(month, month);
+  res.json({ month, sickLeaves, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
     students, days: daily,
     totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length, attendanceDays: daily.filter(d=>d.masuk).length, terlambat: daily.filter(d=>d.late).length, completeDays: daily.filter(d=>d.workMinutes!==null && !d.short).length, shortDays: daily.filter(d=>d.short).length }
   });
