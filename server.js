@@ -481,23 +481,106 @@ app.patch('/api/admin/students/:id', auth('admin'), (req, res) => {
     res.status(500).json({ error: 'Gagal memperbarui data mahasiswa.' });
   }
 });
+
+app.patch('/api/admin/students/:id/status', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const { active } = req.body || {};
+
+  if (!Number.isInteger(id) || id < 1 ||
+      typeof active !== 'boolean') {
+    return res.status(400).json({
+      error: 'Data status mahasiswa tidak valid.'
+    });
+  }
+
+  const student = db.prepare(
+    'SELECT id FROM students WHERE id=?'
+  ).get(id);
+
+  if (!student) {
+    return res.status(404).json({
+      error: 'Mahasiswa tidak ditemukan.'
+    });
+  }
+
+  db.prepare(
+    'UPDATE students SET active=? WHERE id=?'
+  ).run(active ? 1 : 0, id);
+
+  res.json({
+    message: active
+      ? 'Mahasiswa berhasil diaktifkan kembali.'
+      : 'Mahasiswa berhasil dinonaktifkan.'
+  });
+});
+
 app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
   const studentId = Number(req.params.id);
-  if (!Number.isInteger(studentId) || studentId < 1) return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
+
+  if (!Number.isInteger(studentId) || studentId < 1) {
+    return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
+  }
+
   try {
     const removeStudent = db.transaction((id) => {
-      const student = db.prepare('SELECT id, nim, name FROM students WHERE id=?').get(id);
+      const student = db.prepare(
+        'SELECT id, nim, name FROM students WHERE id=?'
+      ).get(id);
+
       if (!student) return null;
-      const attendance = db.prepare('DELETE FROM attendance WHERE student_id=?').run(id);
-      db.prepare('DELETE FROM students WHERE id=?').run(id);
-      return { student, deletedAttendance: attendance.changes };
+
+      const files = db.prepare(
+        'SELECT stored_name FROM sick_leaves WHERE student_id=?'
+      ).all(id).map(row => row.stored_name);
+
+      const attendance = db.prepare(
+        'DELETE FROM attendance WHERE student_id=?'
+      ).run(id);
+
+      const sickLeaves = db.prepare(
+        'DELETE FROM sick_leaves WHERE student_id=?'
+      ).run(id);
+
+      db.prepare(
+        'DELETE FROM students WHERE id=?'
+      ).run(id);
+
+      return {
+        student,
+        deletedAttendance: attendance.changes,
+        deletedSickLeaves: sickLeaves.changes,
+        files
+      };
     });
+
     const result = removeStudent(studentId);
-    if (!result) return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
-    res.json({ message: `Mahasiswa ${result.student.name} (${result.student.nim}) berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensinya.`, deletedAttendance: result.deletedAttendance });
+
+    if (!result) {
+      return res.status(404).json({
+        error: 'Mahasiswa tidak ditemukan.'
+      });
+    }
+
+    // Hapus berkas surat dokter milik mahasiswa
+    for (const file of result.files) {
+      try {
+        fs.unlinkSync(path.join(sickLeaveDir, path.basename(file)));
+      } catch (e) {
+        console.error('Gagal menghapus lampiran:', e);
+      }
+    }
+
+    res.json({
+      message: `Mahasiswa ${result.student.name} berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensi dan ${result.deletedSickLeaves} pengajuan izin sakit.`,
+      deletedAttendance: result.deletedAttendance,
+      deletedSickLeaves: result.deletedSickLeaves
+    });
+
   } catch (e) {
     console.error('Gagal menghapus mahasiswa:', e);
-    res.status(500).json({ error: 'Gagal menghapus mahasiswa.' });
+    res.status(500).json({
+      error: 'Gagal menghapus mahasiswa.'
+    });
   }
 });
 
