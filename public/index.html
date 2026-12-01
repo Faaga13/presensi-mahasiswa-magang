@@ -12,6 +12,66 @@
 #qr{max-width:260px;width:100%;display:block;margin:12px auto}#scanVideo{width:100%;max-width:420px;border-radius:12px;background:#111}.pill{display:inline-block;padding:4px 8px;background:#eaf4ff;border-radius:20px;font-size:12px}.foot{text-align:center;color:#718096;font-size:12px;padding:20px}
 
 .report-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.report-toolbar>div{flex:1;min-width:180px}.report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.report-stat{background:#f2f6fb;border:1px solid #e3ebf3;border-radius:12px;padding:14px}.report-stat span{display:block;color:#657589;font-size:12px}.report-stat strong{display:block;font-size:24px;margin-top:4px;color:#173c5c}.report-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5ebf1;border-radius:12px;margin:12px 0 20px}.report-table{min-width:760px;width:100%;font-size:13px}.report-table th{background:#f3f6fa;white-space:nowrap}.report-table td,.report-table th{padding:11px 12px}.report-table tr:hover td{background:#fafcff}.status-pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:650;white-space:nowrap}.status-good{background:#e8f7ed;color:#17633b}.status-warn{background:#fff4df;color:#8a5700}.status-bad{background:#ffeded;color:#a22b2b}.report-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}.report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-note{background:#f7f9fc;border-left:3px solid #7b9bb8;padding:10px 12px;border-radius:6px;color:#596b7e;font-size:12px}.report-search{max-width:320px}@media(max-width:600px){.report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.report-stat strong{font-size:21px}}@media print{body{background:#fff!important}.top,.tabs,#studentLogin,#adminLogin,.report-toolbar button,.report-actions,.foot{display:none!important}.wrap{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:0;padding:0}.report-table-wrap{overflow:visible;border:0}.report-table{min-width:0;font-size:9px}.report-table td,.report-table th{padding:5px}.report-section-title{break-after:avoid}.report-stats{grid-template-columns:repeat(5,1fr)}#attendanceMap,.card:not(:has(#summary)){display:none!important}}
+/* Perbaikan tampilan layar HP */
+@media screen and (max-width: 768px) {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  img,
+  canvas,
+  iframe {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  th,
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  label,
+  a {
+    overflow-wrap: anywhere;
+  }
+
+  .container,
+  .content,
+  .card,
+  .panel,
+  main {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
@@ -20,7 +80,7 @@
 <section id="studentApp" class="hidden">
 <div class="card"><div class="muted">Selamat datang</div><h2 id="studentName">Mahasiswa</h2><span class="pill" id="studentNim"></span><button class="secondary" style="float:right" onclick="logout()">Keluar</button></div>
 <div class="card"><h2>Panduan lokasi presensi</h2><p class="muted">Lihat posisi HP Anda dan titik lokasi presensi sebelum memindai QR. Lokasi hanya diambil saat Anda menekan tombol perbarui atau melakukan presensi.</p><button class="secondary" id="refreshStudentLocation" onclick="refreshStudentLocation()">Perbarui posisi saya</button><div id="studentLocationInfo" class="notice">Tekan “Perbarui posisi saya” untuk menampilkan posisi terkini.</div><div id="studentGuideMap" style="height:340px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div class="map-legend"><span><i class="legend-dot" style="background:#e53935"></i>Titik kantor</span><span><i class="legend-dot" style="background:#1769d2"></i>Posisi HP Anda</span><span><i class="legend-dot" style="background:#9bc5f2"></i>Radius 150 meter</span></div></div>
-<div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="notice">Senin–Kamis: jam kerja dihitung mulai 07.30 WIB, kerja efektif 8 jam 15 menit dengan istirahat 30 menit. Jumat: kerja efektif 7 jam dengan istirahat 90 menit dan target pulang 16.00 WIB. Batas masuk tepat waktu sampai 08.30 WIB.</div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
+<div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="notice">Senin–Kamis: jam kerja dihitung mulai 07.30 WIB, kerja efektif 8 jam 15 menit dengan istirahat 30 menit dan target pulang 16.00 WIB. Jumat: kerja efektif 7 jam dengan istirahat 90 menit dan target pulang 16.00 WIB. Batas masuk tepat waktu sampai 08.30 WIB.</div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
 <div class="card"><h2>Riwayat presensi</h2><div id="history" class="muted">Memuat riwayat…</div></div></section>
 <section id="adminLogin" class="card hidden"><h2>Login Petugas</h2><label>Username</label><input id="adminUser" value="admin"><label>Password</label><input id="adminPassword" type="password" placeholder="Password admin"><button onclick="adminLogin()">Masuk dashboard</button><div id="adminLoginMsg"></div></section>
 <section id="adminApp" class="hidden"><div class="card"><h2>Dashboard Petugas</h2><button class="secondary" style="float:right" onclick="logout()">Keluar</button><div class="grid" id="stats"></div></div>
