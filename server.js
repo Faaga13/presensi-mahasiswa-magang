@@ -86,14 +86,36 @@ function distanceMeters(aLat, aLng, bLat, bLng) {
   const x = Math.sin(dLat/2)**2 + Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLng/2)**2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
+
 function auth(role) {
   return (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try {
       const payload = jwt.verify(token, JWT_SECRET);
-      if (role && payload.role !== role) return res.status(403).json({ error: 'Akses tidak diizinkan.' });
-      req.user = payload; next();
-    } catch { return res.status(401).json({ error: 'Sesi tidak valid atau sudah berakhir.' }); }
+      if (role && payload.role !== role) {
+        return res.status(403).json({ error: 'Akses tidak diizinkan.' });
+      }
+
+      // Pastikan akun mahasiswa masih ada dan aktif.
+      if (payload.role === 'student') {
+        const student = db.prepare(
+          'SELECT id FROM students WHERE id=? AND active=1'
+        ).get(payload.id);
+
+        if (!student) {
+          return res.status(401).json({
+            error: 'Akun mahasiswa sudah tidak aktif atau telah dihapus.'
+          });
+        }
+      }
+
+      req.user = payload;
+      next();
+    } catch {
+      return res.status(401).json({
+        error: 'Sesi tidak valid atau sudah berakhir.'
+      });
+    }
   };
 }
 
@@ -209,6 +231,54 @@ app.post('/api/admin/students', auth('admin'), (req, res) => {
 });
 app.get('/api/admin/students', auth('admin'), (req, res) => {
   res.json(db.prepare('SELECT id,nim,name,active,created_at FROM students ORDER BY name').all());
+});
+
+// Admin menghapus akun mahasiswa beserta seluruh riwayat presensinya.
+app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
+  const studentId = Number(req.params.id);
+
+  if (!Number.isInteger(studentId) || studentId < 1) {
+    return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
+  }
+
+  try {
+    const removeStudent = db.transaction((id) => {
+      const student = db.prepare(
+        'SELECT id, nim, name FROM students WHERE id=?'
+      ).get(id);
+
+      if (!student) return null;
+
+      const attendance = db.prepare(
+        'DELETE FROM attendance WHERE student_id=?'
+      ).run(id);
+
+      db.prepare('DELETE FROM students WHERE id=?').run(id);
+
+      return {
+        student,
+        deletedAttendance: attendance.changes
+      };
+    });
+
+    const result = removeStudent(studentId);
+
+    if (!result) {
+      return res.status(404).json({
+        error: 'Mahasiswa tidak ditemukan.'
+      });
+    }
+
+    res.json({
+      message: `Mahasiswa ${result.student.name} (${result.student.nim}) berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensinya.`,
+      deletedAttendance: result.deletedAttendance
+    });
+  } catch (e) {
+    console.error('Gagal menghapus mahasiswa:', e);
+    res.status(500).json({
+      error: 'Gagal menghapus mahasiswa.'
+    });
+  }
 });
 // Admin dapat menghapus seluruh presensi seorang mahasiswa pada tanggal tertentu agar bisa absen ulang.
 app.delete('/api/admin/attendance/:studentId/:date', auth('admin'), (req, res) => {
