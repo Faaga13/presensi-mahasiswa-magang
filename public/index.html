@@ -12,66 +12,6 @@
 #qr{max-width:260px;width:100%;display:block;margin:12px auto}#scanVideo{width:100%;max-width:420px;border-radius:12px;background:#111}.pill{display:inline-block;padding:4px 8px;background:#eaf4ff;border-radius:20px;font-size:12px}.foot{text-align:center;color:#718096;font-size:12px;padding:20px}
 
 .report-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.report-toolbar>div{flex:1;min-width:180px}.report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.report-stat{background:#f2f6fb;border:1px solid #e3ebf3;border-radius:12px;padding:14px}.report-stat span{display:block;color:#657589;font-size:12px}.report-stat strong{display:block;font-size:24px;margin-top:4px;color:#173c5c}.report-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5ebf1;border-radius:12px;margin:12px 0 20px}.report-table{min-width:760px;width:100%;font-size:13px}.report-table th{background:#f3f6fa;white-space:nowrap}.report-table td,.report-table th{padding:11px 12px}.report-table tr:hover td{background:#fafcff}.status-pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:650;white-space:nowrap}.status-good{background:#e8f7ed;color:#17633b}.status-warn{background:#fff4df;color:#8a5700}.status-bad{background:#ffeded;color:#a22b2b}.report-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}.report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-note{background:#f7f9fc;border-left:3px solid #7b9bb8;padding:10px 12px;border-radius:6px;color:#596b7e;font-size:12px}.report-search{max-width:320px}@media(max-width:600px){.report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.report-stat strong{font-size:21px}}@media print{body{background:#fff!important}.top,.tabs,#studentLogin,#adminLogin,.report-toolbar button,.report-actions,.foot{display:none!important}.wrap{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:0;padding:0}.report-table-wrap{overflow:visible;border:0}.report-table{min-width:0;font-size:9px}.report-table td,.report-table th{padding:5px}.report-section-title{break-after:avoid}.report-stats{grid-template-columns:repeat(5,1fr)}#attendanceMap,.card:not(:has(#summary)){display:none!important}}
-/* Perbaikan tampilan layar HP */
-@media screen and (max-width: 768px) {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  html,
-  body {
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-
-  img,
-  canvas,
-  iframe {
-    max-width: 100%;
-  }
-
-  input,
-  select,
-  textarea,
-  button {
-    max-width: 100%;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  table {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  th,
-  td {
-    overflow-wrap: anywhere;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4,
-  p,
-  label,
-  a {
-    overflow-wrap: anywhere;
-  }
-
-  .container,
-  .content,
-  .card,
-  .panel,
-  main {
-    max-width: 100%;
-    min-width: 0;
-  }
-}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
@@ -80,12 +20,13 @@
 <section id="studentApp" class="hidden">
 <div class="card"><div class="muted">Selamat datang</div><h2 id="studentName">Mahasiswa</h2><span class="pill" id="studentNim"></span><button class="secondary" style="float:right" onclick="logout()">Keluar</button></div>
 <div class="card"><h2>Panduan lokasi presensi</h2><p class="muted">Lihat posisi HP Anda dan titik lokasi presensi sebelum memindai QR. Lokasi hanya diambil saat Anda menekan tombol perbarui atau melakukan presensi.</p><button class="secondary" id="refreshStudentLocation" onclick="refreshStudentLocation()">Perbarui posisi saya</button><div id="studentLocationInfo" class="notice">Tekan “Perbarui posisi saya” untuk menampilkan posisi terkini.</div><div id="studentGuideMap" style="height:340px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div class="map-legend"><span><i class="legend-dot" style="background:#e53935"></i>Titik kantor</span><span><i class="legend-dot" style="background:#1769d2"></i>Posisi HP Anda</span><span><i class="legend-dot" style="background:#9bc5f2"></i>Radius 150 meter</span></div></div>
-<div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="notice">Senin–Kamis: jam kerja dihitung mulai 07.30 WIB, kerja efektif 8 jam 15 menit dengan istirahat 30 menit dan target pulang 16.00 WIB. Jumat: kerja efektif 7 jam dengan istirahat 90 menit dan target pulang 16.00 WIB. Batas masuk tepat waktu sampai 08.30 WIB.</div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
+<div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="notice">Senin–Kamis: jam kerja dihitung mulai 07.30 WIB, kerja efektif 8 jam 15 menit dengan istirahat 30 menit. Jumat: kerja efektif 7 jam dengan istirahat 90 menit dan target pulang 16.00 WIB. Batas masuk tepat waktu sampai 08.30 WIB.</div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
 <div class="card"><h2>Riwayat presensi</h2><div id="history" class="muted">Memuat riwayat…</div></div></section>
 <section id="adminLogin" class="card hidden"><h2>Login Petugas</h2><label>Username</label><input id="adminUser" value="admin"><label>Password</label><input id="adminPassword" type="password" placeholder="Password admin"><button onclick="adminLogin()">Masuk dashboard</button><div id="adminLoginMsg"></div></section>
 <section id="adminApp" class="hidden"><div class="card"><h2>Dashboard Petugas</h2><button class="secondary" style="float:right" onclick="logout()">Keluar</button><div class="grid" id="stats"></div></div>
 <div class="card"><h2>Peta lokasi presensi mahasiswa</h2><p class="muted">Menampilkan lokasi yang terekam saat mahasiswa melakukan presensi, bukan pelacakan langsung.</p><label>Tanggal presensi</label><input type="date" id="locationDate"><button onclick="loadLocations()">Tampilkan lokasi</button><div id="locationInfo" class="muted" style="margin:10px 0"></div><div id="attendanceMap" style="height:420px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div id="locationTable"></div></div><div class="card"><h2>QR Code Presensi</h2><p class="muted">QR berlaku singkat dan diperbarui otomatis. Tampilkan di layar petugas untuk dipindai mahasiswa.</p><img id="qr" alt="QR presensi"><div id="qrTimer" class="muted" style="text-align:center"></div><button onclick="loadQR()">Perbarui QR sekarang</button></div>
 <div class="card"><h2>Tambah mahasiswa</h2><div class="grid"><div><label>NIM</label><input id="newNim" placeholder="NIM mahasiswa"></div><div><label>Nama lengkap</label><input id="newName" placeholder="Nama mahasiswa"></div><div><label>Password awal</label><input id="newPassword" type="password" placeholder="Minimal 8 karakter"></div></div><button onclick="addStudent()">Simpan mahasiswa</button><div id="addMsg"></div><div id="studentsList"></div></div>
+<div class="card"><h2>Hapus presensi mahasiswa</h2><p class="muted">Menghapus presensi masuk dan pulang mahasiswa pada tanggal yang dipilih agar mahasiswa dapat melakukan presensi ulang. Tindakan ini tidak dapat dibatalkan.</p><div class="grid"><div><label>Mahasiswa</label><select id="deleteStudent"><option value="">Pilih mahasiswa</option></select></div><div><label>Tanggal presensi</label><input type="date" id="deleteAttendanceDate"></div></div><button class="secondary" onclick="deleteStudentAttendance()">Hapus presensi tanggal ini</button><div id="deleteAttendanceMsg"></div></div>
 <div class="card" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
 <div class="foot">Sistem Presensi Mahasiswa Magang · Zona waktu Asia/Jakarta</div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
@@ -161,7 +102,8 @@ function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolo
 async function submitAttendance(qrToken){try{msg('studentMsg','Memeriksa GPS dan QR Code…');const pos=await getPosition();const d=await api('/api/attendance',{method:'POST',body:JSON.stringify({qrToken,type:scanType,...pos})});msg('studentMsg',`${d.message} ${d.time} WIB · ${d.status} · ${d.point} · Jarak ${d.distanceMeters} m${d.expectedCheckout?' · Target pulang '+d.expectedCheckout+' WIB':''}${d.actualWorkMinutes!=null?' · Durasi aktual '+Math.floor(d.actualWorkMinutes/60)+'j '+(d.actualWorkMinutes%60)+'m':''}`,'success');loadHistory()}catch(e){msg('studentMsg',e.message,'error')}}
 async function loadQR(){try{const d=await api('/api/admin/qr');$('qr').src=d.qr;qrSeconds=d.expiresIn;clearInterval(qrRefresh);const tick=()=>{$('qrTimer').textContent='QR diperbarui dalam '+qrSeconds+' detik';if(qrSeconds--<=0)loadQR()};tick();qrRefresh=setInterval(tick,1000)}catch(e){msg('qrTimer',e.message,'error')}}
 async function addStudent(){try{const d=await api('/api/admin/students',{method:'POST',body:JSON.stringify({nim:$('newNim').value,name:$('newName').value,password:$('newPassword').value})});msg('addMsg','Mahasiswa '+d.name+' berhasil ditambahkan.','success');$('newNim').value=$('newName').value=$('newPassword').value='';loadStudents()}catch(e){msg('addMsg',e.message,'error')}}
-async function loadStudents(){try{const rows=await api('/api/admin/students');$('studentsList').innerHTML='<h3>Daftar mahasiswa ('+rows.length+')</h3><table><tr><th>NIM</th><th>Nama</th><th>Status</th></tr>'+rows.map(s=>`<tr><td>${esc(s.nim)}</td><td>${esc(s.name)}</td><td>${s.active?'Aktif':'Nonaktif'}</td></tr>`).join('')+'</table>'}catch(e){}}
+async function loadStudents(){try{const rows=await api('/api/admin/students');$('studentsList').innerHTML='<h3>Daftar mahasiswa ('+rows.length+')</h3><table><tr><th>NIM</th><th>Nama</th><th>Status</th></tr>'+rows.map(s=>`<tr><td>${esc(s.nim)}</td><td>${esc(s.name)}</td><td>${s.active?'Aktif':'Nonaktif'}</td></tr>`).join('')+'</table>';const sel=$('deleteStudent');if(sel)sel.innerHTML='<option value="">Pilih mahasiswa</option>'+rows.map(s=>`<option value="${s.id}">${esc(s.nim)} — ${esc(s.name)}</option>`).join('')}catch(e){}}
+async function deleteStudentAttendance(){const id=$('deleteStudent').value,date=$('deleteAttendanceDate').value;if(!id||!date){msg('deleteAttendanceMsg','Pilih mahasiswa dan tanggal terlebih dahulu.','error');return}if(!confirm('Hapus seluruh presensi masuk dan pulang mahasiswa ini pada '+date+'? Mahasiswa dapat absen ulang.'))return;try{const d=await api('/api/admin/attendance/'+encodeURIComponent(id)+'/'+encodeURIComponent(date),{method:'DELETE'});msg('deleteAttendanceMsg',d.message,'success');loadSummary();loadLocations()}catch(e){msg('deleteAttendanceMsg',e.message,'error')}}
 let summaryCache=null;
 function fmtDuration(mins){if(mins==null)return '-';return Math.floor(mins/60)+' jam '+(mins%60)+' menit'}
 function statusClass(status){return status==='Durasi terpenuhi'?'status-good':status==='Durasi kurang'?'status-bad':'status-warn'}
