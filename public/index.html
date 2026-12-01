@@ -1,7 +1,15 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presensi Mahasiswa Magang | Badan Penghubung Provinsi Jawa Tengah</title>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172536;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}.top{background:#123c63;color:#fff;padding:24px max(20px,calc((100% - 1080px)/2))}.top small{opacity:.8;letter-spacing:.08em}.top h1{font-size:clamp(22px,4vw,32px);margin:8px 0}.wrap{max-width:1080px;margin:24px auto;padding:0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 4px 16px #1c35500b}.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e8eef5;color:#18344f}.tabs button.active{background:#123c63;color:white}button{border:0;border-radius:10px;padding:11px 15px;background:#1769aa;color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#18344f}button:disabled{opacity:.5;cursor:not-allowed}input,select{width:100%;padding:12px;border:1px solid #ccd6e1;border-radius:9px;margin:6px 0 14px;font:inherit}label{font-size:13px;font-weight:650}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.stat{background:#f1f6fb;border-radius:12px;padding:14px}.stat b{font-size:25px;display:block}.muted{color:#657589;font-size:13px}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#eff6ff;color:#164b78;margin:10px 0}.error{background:#fff0f0;color:#9d2626}.success{background:#edfaef;color:#17632b}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7edf3}th{color:#526579}#qr{max-width:260px;width:100%;display:block;margin:12px auto}#scanVideo{width:100%;max-width:420px;border-radius:12px;background:#111}.pill{display:inline-block;padding:4px 8px;background:#eaf4ff;border-radius:20px;font-size:12px}.foot{text-align:center;color:#718096;font-size:12px;padding:20px}
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172536;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}.top{background:#123c63;color:#fff;padding:24px max(20px,calc((100% - 1080px)/2))}.top small{opacity:.8;letter-spacing:.08em}.top h1{font-size:clamp(22px,4vw,32px);margin:8px 0}.wrap{max-width:1080px;margin:24px auto;padding:0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 4px 16px #1c35500b}.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e8eef5;color:#18344f}.tabs button.active{background:#123c63;color:white}button{border:0;border-radius:10px;padding:11px 15px;background:#1769aa;color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#18344f}button:disabled{opacity:.5;cursor:not-allowed}input,select{width:100%;padding:12px;border:1px solid #ccd6e1;border-radius:9px;margin:6px 0 14px;font:inherit}label{font-size:13px;font-weight:650}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.stat{background:#f1f6fb;border-radius:12px;padding:14px}.stat b{font-size:25px;display:block}.muted{color:#657589;font-size:13px}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#eff6ff;color:#164b78;margin:10px 0}.error{background:#fff0f0;color:#9d2626}.success{background:#edfaef;color:#17632b}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7edf3}th{color:#526579}#attendanceMap{height:460px!important;border-radius:14px;overflow:hidden;background:#e9eef2}
+.map-pin{width:30px;height:42px;position:relative}
+.map-pin:before{content:'';position:absolute;left:3px;top:1px;width:24px;height:24px;background:#e53935;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0004}
+.map-pin:after{content:'';position:absolute;left:12px;top:10px;width:8px;height:8px;border-radius:50%;background:#fff}
+.student-dot{width:22px;height:22px;border-radius:50%;background:#1769d2;border:4px solid white;box-shadow:0 1px 7px #0006}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;color:#526579;font-size:12px}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+#qr{max-width:260px;width:100%;display:block;margin:12px auto}#scanVideo{width:100%;max-width:420px;border-radius:12px;background:#111}.pill{display:inline-block;padding:4px 8px;background:#eaf4ff;border-radius:20px;font-size:12px}.foot{text-align:center;color:#718096;font-size:12px;padding:20px}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
@@ -42,16 +50,41 @@ async function loadLocations(){
   const d=await api('/api/admin/locations?date='+encodeURIComponent(date));
   if(!window.L){$('locationInfo').textContent='Peta belum termuat. Periksa koneksi internet.';return}
   if(!attendanceMap){
-   attendanceMap=L.map('attendanceMap').setView([-6.253380747309959,106.80758682140858],11);
-   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(attendanceMap);
+   attendanceMap=L.map('attendanceMap',{scrollWheelZoom:true}).setView([-6.253380747309959,106.80758682140858],16);
+   // CARTO basemap avoids the blocked OSM volunteer tile endpoint seen in the previous screenshot.
+   L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+    subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'
+   }).addTo(attendanceMap);
    mapLayers=L.layerGroup().addTo(attendanceMap);
   }
   mapLayers.clearLayers();
-  d.points.forEach(p=>{L.circle([p.lat,p.lng],{radius:d.radiusMeters,color:'#1769aa',fillOpacity:.08}).addTo(mapLayers).bindPopup(esc(p.name)+' · radius '+d.radiusMeters+' m');L.marker([p.lat,p.lng]).addTo(mapLayers).bindPopup('<b>'+esc(p.name)+'</b><br>Titik lokasi presensi')});
-  d.locations.forEach(a=>{const marker=L.circleMarker([a.latitude,a.longitude],{radius:8,color:a.type==='masuk'?'#16803c':'#b7791f',fillOpacity:.9}).addTo(mapLayers);marker.bindPopup('<b>'+esc(a.name)+'</b><br>NIM: '+esc(a.nim)+'<br>'+esc(a.type)+' · '+esc(a.local_time)+' WIB<br>Jarak: '+Math.round(a.distance_m)+' m<br>Akurasi GPS: '+(a.accuracy==null?'-':Math.round(a.accuracy)+' m')+'<br>Lokasi: '+esc('Titik '+a.point_id))});
-  $('locationInfo').textContent=d.locations.length+' catatan lokasi pada '+d.date+'. Lingkaran menunjukkan radius validasi 150 meter.';
+  const allBounds=[];
+  const pinIcon=L.divIcon({className:'',html:'<div class="map-pin"></div>',iconSize:[30,42],iconAnchor:[15,40]});
+  const studentIcon=L.divIcon({className:'',html:'<div class="student-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+  d.points.forEach(p=>{
+   const site=[p.lat,p.lng]; allBounds.push(site);
+   L.circle(site,{radius:d.radiusMeters,color:'#2672c9',weight:2,fillColor:'#2672c9',fillOpacity:.10}).addTo(mapLayers)
+    .bindPopup('<b>'+esc(p.name)+'</b><br>Radius validasi '+d.radiusMeters+' meter');
+   L.marker(site,{icon:pinIcon}).addTo(mapLayers).bindPopup('<b>'+esc(p.name)+'</b><br>Titik lokasi presensi');
+  });
+  d.locations.forEach(a=>{
+   if(a.latitude==null||a.longitude==null)return;
+   const pos=[a.latitude,a.longitude]; allBounds.push(pos);
+   if(a.accuracy!=null&&Number(a.accuracy)>0){
+    L.circle(pos,{radius:Math.min(Number(a.accuracy),100),color:'#1769d2',weight:1,fillColor:'#1769d2',fillOpacity:.12,dashArray:'4 5'}).addTo(mapLayers);
+   }
+   L.marker(pos,{icon:studentIcon}).addTo(mapLayers).bindPopup(
+    '<b>'+esc(a.name)+'</b><br>NIM: '+esc(a.nim)+'<br>'+esc(a.type)+' · '+esc(a.local_time)+' WIB<br>Jarak ke titik: '+Math.round(a.distance_m)+' m<br>Akurasi GPS: '+(a.accuracy==null?'-':Math.round(a.accuracy)+' m')+'<br>Titik: '+esc('Lokasi '+a.point_id)
+   );
+  });
+  $('locationInfo').innerHTML=esc(d.locations.length+' catatan lokasi pada '+d.date+'.')+
+   '<div class="map-legend"><span><i class="legend-dot" style="background:#e53935"></i>Titik kantor</span><span><i class="legend-dot" style="background:#1769d2"></i>Posisi saat presensi</span><span><i class="legend-dot" style="background:#9bc5f2"></i>Radius GPS 150 m</span></div>';
   $('locationTable').innerHTML=d.locations.length?'<div style="overflow:auto;margin-top:12px"><table><tr><th>Mahasiswa</th><th>Jenis</th><th>Waktu</th><th>Jarak</th><th>Akurasi GPS</th></tr>'+d.locations.map(a=>'<tr><td>'+esc(a.name)+' ('+esc(a.nim)+')</td><td>'+esc(a.type)+'</td><td>'+esc(a.local_time)+'</td><td>'+Math.round(a.distance_m)+' m</td><td>'+(a.accuracy==null?'-':Math.round(a.accuracy)+' m')+'</td></tr>').join('')+'</table></div>':'<p class="muted">Belum ada presensi pada tanggal ini.</p>';
-  setTimeout(()=>attendanceMap.invalidateSize(),100);
+  if(allBounds.length){
+   // Show all three sites initially; clicking a blue marker opens the individual attendance detail.
+   attendanceMap.fitBounds(L.latLngBounds(allBounds).pad(.12),{maxZoom:16});
+  }
+  setTimeout(()=>attendanceMap.invalidateSize(),150);
  }catch(e){$('locationInfo').textContent=e.message}
 }
 async function downloadCSV(){try{const r=await fetch('/api/admin/export.csv?month='+$('month').value,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Gagal mengunduh laporan');const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='presensi-'+$('month').value+'.csv';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
