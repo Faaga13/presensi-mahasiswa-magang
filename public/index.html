@@ -74,6 +74,31 @@
   }
 }
 
+/* Scroll horizontal tabel riwayat presensi */
+@media screen and (max-width: 768px) {
+  .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  .table-responsive table {
+    min-width: 650px;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  .table-responsive th,
+  .table-responsive td {
+    white-space: nowrap;
+    padding: 10px;
+  }
+}
+ 
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
