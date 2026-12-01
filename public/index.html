@@ -19,6 +19,7 @@
 <section id="studentLogin" class="card"><h2>Login Mahasiswa</h2><label>NIM</label><input id="nim" placeholder="Masukkan NIM"><label>Password</label><input id="studentPassword" type="password" placeholder="Password akun"><button onclick="studentLogin()">Masuk</button><div id="studentLoginMsg"></div></section>
 <section id="studentApp" class="hidden">
 <div class="card"><div class="muted">Selamat datang</div><h2 id="studentName">Mahasiswa</h2><span class="pill" id="studentNim"></span><button class="secondary" style="float:right" onclick="logout()">Keluar</button></div>
+<div class="card"><h2>Panduan lokasi presensi</h2><p class="muted">Lihat posisi HP Anda dan titik lokasi presensi sebelum memindai QR. Lokasi hanya diambil saat Anda menekan tombol perbarui atau melakukan presensi.</p><button class="secondary" id="refreshStudentLocation" onclick="refreshStudentLocation()">Perbarui posisi saya</button><div id="studentLocationInfo" class="notice">Tekan “Perbarui posisi saya” untuk menampilkan posisi terkini.</div><div id="studentGuideMap" style="height:340px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div class="map-legend"><span><i class="legend-dot" style="background:#e53935"></i>Titik kantor</span><span><i class="legend-dot" style="background:#1769d2"></i>Posisi HP Anda</span><span><i class="legend-dot" style="background:#9bc5f2"></i>Radius 150 meter</span></div></div>
 <div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="grid"><div class="stat"><span class="muted">Jam masuk</span><b>07.30–08.30</b></div><div class="stat"><span class="muted">Kerja efektif</span><b>8j 15m</b></div><div class="stat"><span class="muted">Istirahat</span><b>30 menit</b></div><div class="stat"><span class="muted">Total waktu</span><b>8j 45m</b></div></div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
 <div class="card"><h2>Riwayat presensi</h2><div id="history" class="muted">Memuat riwayat…</div></div></section>
 <section id="adminLogin" class="card hidden"><h2>Login Petugas</h2><label>Username</label><input id="adminUser" value="admin"><label>Password</label><input id="adminPassword" type="password" placeholder="Password admin"><button onclick="adminLogin()">Masuk dashboard</button><div id="adminLoginMsg"></div></section>
@@ -28,15 +29,71 @@
 <div class="card" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
 <div class="foot">Sistem Presensi Mahasiswa Magang · Zona waktu Asia/Jakarta</div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-let attendanceMap=null, mapLayers=null;
+let attendanceMap=null, mapLayers=null, studentGuideMap=null, studentGuideLayers=null, studentGuideConfig=null;
 let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=false, qrRefresh=null, qrSeconds=0;
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();initStudentGuideMap()}catch(e){msg('studentLoginMsg',e.message,'error')}}
 async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
 function logout(){stopScan();clearInterval(qrRefresh);token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');showMode('student')}
 async function loadHistory(){try{const d=await api('/api/student/me');$('history').innerHTML=d.attendance.length?`<table><tr><th>Tanggal</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi</th><th>Status</th></tr>${d.attendance.map(a=>`<tr><td>${esc(a.attendance_date)}</td><td>${esc(a.masuk||'-')}</td><td>${esc(a.expected_checkout||'-')}</td><td>${esc(a.pulang||'-')}</td><td>${a.work_minutes==null?'-':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td><td>${a.late?'Terlambat':a.masuk?'Hadir':'-'}</td></tr>`).join('')}</table>`:'Belum ada riwayat presensi.'}catch(e){$('history').textContent=e.message}}
+function distanceMeters(a,b){
+ const rad=x=>x*Math.PI/180, R=6371000;
+ const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
+ const x=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+async function initStudentGuideMap(){
+ try{
+  if(!window.L){$('studentLocationInfo').textContent='Peta belum termuat. Periksa koneksi internet.';return}
+  studentGuideConfig=await api('/api/config');
+  if(!studentGuideMap){
+   const first=studentGuideConfig.points[0];
+   studentGuideMap=L.map('studentGuideMap',{scrollWheelZoom:false}).setView([first.lat,first.lng],16);
+   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:19,attribution:'Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, Intermap, and the GIS User Community'
+   }).addTo(studentGuideMap);
+   studentGuideLayers=L.layerGroup().addTo(studentGuideMap);
+  }
+  studentGuideLayers.clearLayers();
+  const bounds=[];
+  studentGuideConfig.points.forEach(p=>{
+   const ll=[p.lat,p.lng];bounds.push(ll);
+   L.circle(ll,{radius:studentGuideConfig.radiusMeters,color:'#2672c9',weight:2,fillColor:'#2672c9',fillOpacity:.10}).addTo(studentGuideLayers);
+   L.marker(ll).addTo(studentGuideLayers).bindPopup('<b>'+esc(p.name)+'</b><br>Radius presensi '+studentGuideConfig.radiusMeters+' meter');
+  });
+  studentGuideMap.fitBounds(L.latLngBounds(bounds).pad(.15),{maxZoom:15});
+  setTimeout(()=>studentGuideMap.invalidateSize(),200);
+ }catch(e){$('studentLocationInfo').textContent='Gagal memuat panduan lokasi: '+e.message}
+}
+async function refreshStudentLocation(){
+ const btn=$('refreshStudentLocation');
+ btn.disabled=true; $('studentLocationInfo').textContent='Mengambil posisi GPS HP Anda…';
+ try{
+  if(!studentGuideConfig) studentGuideConfig=await api('/api/config');
+  const pos=await getPosition(), here=[pos.latitude,pos.longitude];
+  if(!studentGuideMap) await initStudentGuideMap();
+  studentGuideLayers.clearLayers();
+  const bounds=[here], sites=studentGuideConfig.points;
+  let nearest=null, nearestDist=Infinity;
+  sites.forEach(p=>{
+   const ll=[p.lat,p.lng], dist=distanceMeters(here,ll);bounds.push(ll);
+   if(dist<nearestDist){nearestDist=dist;nearest=p}
+   L.circle(ll,{radius:studentGuideConfig.radiusMeters,color:'#2672c9',weight:2,fillColor:'#2672c9',fillOpacity:.10}).addTo(studentGuideLayers);
+   L.marker(ll).addTo(studentGuideLayers).bindPopup('<b>'+esc(p.name)+'</b><br>Radius presensi '+studentGuideConfig.radiusMeters+' meter');
+  });
+  const youIcon=L.divIcon({className:'',html:'<div class="student-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+  L.marker(here,{icon:youIcon}).addTo(studentGuideLayers).bindPopup('<b>Posisi HP Anda</b><br>Akurasi GPS: '+Math.round(pos.accuracy)+' m').openPopup();
+  L.circle(here,{radius:Math.max(5,Math.min(pos.accuracy||10,100)),color:'#1769d2',weight:1,fillColor:'#1769d2',fillOpacity:.12,dashArray:'4 5'}).addTo(studentGuideLayers);
+  studentGuideMap.fitBounds(L.latLngBounds(bounds).pad(.12),{maxZoom:17});
+  const inside=nearestDist<=studentGuideConfig.radiusMeters;
+  $('studentLocationInfo').innerHTML='<b>'+(inside?'Anda berada dalam radius presensi.':'Anda berada di luar radius presensi.')+'</b><br>Titik terdekat: '+esc(nearest.name)+' · Jarak '+Math.round(nearestDist)+' meter<br>Akurasi GPS: '+Math.round(pos.accuracy)+' meter · Batas '+studentGuideConfig.radiusMeters+' meter';
+  $('studentLocationInfo').className='notice '+(inside?'success':'error');
+  setTimeout(()=>studentGuideMap.invalidateSize(),150);
+ }catch(e){$('studentLocationInfo').textContent=e.message;$('studentLocationInfo').className='notice error'}
+ finally{btn.disabled=false}
+}
 async function startScan(type){scanType=type;if(!('BarcodeDetector'in window)){msg('studentMsg','Browser ini belum mendukung pemindaian QR otomatis. Gunakan Chrome Android terbaru.','error');return}try{detector=new BarcodeDetector({formats:['qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('scanVideo').srcObject=stream;await $('scanVideo').play();$('scanArea').classList.remove('hidden');$('scanLabel').textContent='Arahkan kamera ke QR presensi untuk '+type+'.';scanActive=true;scanLoop()}catch(e){msg('studentMsg','Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan aplikasi menggunakan HTTPS. '+e.message,'error')}}
 async function scanLoop(){if(!scanActive)return;try{const codes=await detector.detect($('scanVideo'));if(codes.length&&codes[0].rawValue){scanActive=false;const qrToken=codes[0].rawValue;stopScan();await submitAttendance(qrToken);return}}catch(e){}requestAnimationFrame(scanLoop)}
 function stopScan(){scanActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('scanArea').classList.add('hidden')}
