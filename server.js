@@ -514,6 +514,37 @@ app.patch('/api/admin/students/:id/status', auth('admin'), (req, res) => {
   });
 });
 
+app.patch('/api/admin/students/:id/password', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const { password } = req.body || {};
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID mahasiswa tidak valid.' });
+  }
+
+  if (typeof password !== 'string' || password.length < 8 || password.length > 100) {
+    return res.status(400).json({
+      error: 'Password baru harus terdiri dari 8 sampai 100 karakter.'
+    });
+  }
+
+  const student = db.prepare(
+    'SELECT id FROM students WHERE id=?'
+  ).get(id);
+
+  if (!student) {
+    return res.status(404).json({ error: 'Mahasiswa tidak ditemukan.' });
+  }
+
+  const passwordHash = bcrypt.hashSync(password, 12);
+
+  db.prepare(
+    'UPDATE students SET password_hash=? WHERE id=?'
+  ).run(passwordHash, id);
+
+  res.json({ message: 'Password mahasiswa berhasil diganti.' });
+});
+
 app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
   const studentId = Number(req.params.id);
 
