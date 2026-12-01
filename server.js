@@ -10,6 +10,7 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const crypto = require('crypto');
 const { addMinutesToTime, minutesBetween, isLate } = require('./lib/attendance-rules');
+const { WORK_START: workStart, isWorkday, dayRules, targetCheckout, actualEffectiveMinutes } = require('./lib/work-schedule');
 
 const app = express();
 // Trust only the local Cloudflare tunnel proxy; avoids trusting arbitrary client headers.
@@ -61,11 +62,10 @@ const points = [
   { id: 3, name: 'Titik 3', lat: -6.170888085305883, lng: 106.80531900435598 }
 ];
 const RADIUS_M = 150;
-const earliestCheckin = process.env.EARLIEST_CHECKIN || '07:30';
+const earliestCheckin = '05:00';
 const deadline = process.env.CHECKIN_DEADLINE || '08:30';
 const effectiveWorkMinutes = Number(process.env.EFFECTIVE_WORK_MINUTES || 495);
 const breakMinutes = Number(process.env.BREAK_DURATION_MINUTES || 30);
-const requiredPresenceMinutes = effectiveWorkMinutes + breakMinutes;
 if (!Number.isInteger(effectiveWorkMinutes) || effectiveWorkMinutes < 1 || !Number.isInteger(breakMinutes) || breakMinutes < 0) {
   console.error('EFFECTIVE_WORK_MINUTES dan BREAK_DURATION_MINUTES harus berupa angka menit yang valid.');
   process.exit(1);
@@ -97,7 +97,7 @@ function auth(role) {
   };
 }
 
-app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes, timezone: 'Asia/Jakarta' }));
+app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, workStart, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00', timezone: 'Asia/Jakarta' }));
 
 app.post('/api/login/student', (req, res) => {
   const { nim, password } = req.body || {};
@@ -149,15 +149,17 @@ app.post('/api/attendance', auth('student'), (req, res) => {
 
   const now = new Date();
   const local = localDateTime(now);
+  if (!isWorkday(local.date)) return res.status(403).json({ error: 'Presensi reguler hanya berlaku Senin sampai Jumat.' });
   if (type === 'masuk' && local.hourMinute < earliestCheckin) {
     return res.status(403).json({ error: `Presensi masuk dibuka mulai pukul ${earliestCheckin} WIB.` });
   }
   const existingIn = db.prepare("SELECT id, local_time FROM attendance WHERE student_id=? AND attendance_date=? AND type='masuk'").get(req.user.id, local.date);
   if (type === 'pulang' && !existingIn) return res.status(400).json({ error: 'Presensi masuk belum tercatat.' });
   const expectedCheckout = type === 'masuk'
-    ? addMinutesToTime(local.time, requiredPresenceMinutes)
-    : (existingIn ? addMinutesToTime(existingIn.local_time, requiredPresenceMinutes) : null);
-  const actualWorkMinutes = type === 'pulang' && existingIn ? minutesBetween(existingIn.local_time, local.time) : null;
+    ? targetCheckout(local.date, local.time)
+    : (existingIn ? targetCheckout(local.date, existingIn.local_time) : null);
+  const actualWorkMinutes = type === 'pulang' && existingIn ? actualEffectiveMinutes(local.date, existingIn.local_time, local.time) : null;
+  const rules = dayRules(local.date);
   try {
     db.prepare(`INSERT INTO attendance (student_id, attendance_date, type, timestamp_utc, local_time, latitude, longitude, accuracy, point_id, distance_m)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -167,7 +169,7 @@ app.post('/api/attendance', auth('student'), (req, res) => {
     throw e;
   }
   const late = type === 'masuk' && isLate(local.time, deadline);
-  res.json({ message: `Presensi ${type} berhasil.`, type, date: local.date, time: local.time, status: type === 'masuk' ? (late ? 'Terlambat' : 'Tepat waktu') : (actualWorkMinutes >= requiredPresenceMinutes ? 'Durasi terpenuhi' : 'Pulang lebih awal'), expectedCheckout, actualWorkMinutes, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes, point: nearest.name, distanceMeters: Math.round(nearest.distance), accuracy: acc });
+  res.json({ message: `Presensi ${type} berhasil.`, type, date: local.date, time: local.time, status: type === 'masuk' ? (late ? 'Terlambat' : 'Tepat waktu') : (actualWorkMinutes >= rules.effectiveWorkMinutes ? 'Durasi terpenuhi' : 'Pulang lebih awal'), expectedCheckout, actualWorkMinutes, effectiveWorkMinutes: rules.effectiveWorkMinutes, breakMinutes: rules.breakMinutes, requiredPresenceMinutes: rules.effectiveWorkMinutes + rules.breakMinutes, point: nearest.name, distanceMeters: Math.round(nearest.distance), accuracy: acc });
 });
 
 app.get('/api/student/me', auth('student'), (req, res) => {
@@ -179,8 +181,8 @@ app.get('/api/student/me', auth('student'), (req, res) => {
     day[row.type] = row.local_time;
     day[row.type + 'Point'] = row.point_id;
   }
-  const attendance = [...byDate.values()].map(day => ({ ...day, expected_checkout: day.masuk ? addMinutesToTime(day.masuk, requiredPresenceMinutes) : null, work_minutes: day.masuk && day.pulang ? minutesBetween(day.masuk, day.pulang) : null, late: day.masuk ? isLate(day.masuk, deadline) : false }));
-  res.json({ user: { nim: req.user.nim, name: req.user.name }, attendance, schedule: { earliestCheckin, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes } });
+  const attendance = [...byDate.values()].map(day => ({ ...day, expected_checkout: day.masuk ? targetCheckout(day.attendance_date, day.masuk) : null, work_minutes: day.masuk && day.pulang ? actualEffectiveMinutes(day.attendance_date, day.masuk, day.pulang) : null, late: day.masuk ? isLate(day.masuk, deadline) : false }));
+  res.json({ user: { nim: req.user.nim, name: req.user.name }, attendance, schedule: { checkinDeadline: deadline, workStart, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00' } });
 });
 
 app.post('/api/admin/students', auth('admin'), (req, res) => {
@@ -205,12 +207,13 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
     GROUP BY s.id,s.nim,s.name,a.attendance_date
     ORDER BY a.attendance_date,s.name`).all(month);
   const daily = dailyRows.map(row => {
-    const workMinutes = row.masuk && row.pulang ? minutesBetween(row.masuk,row.pulang) : null;
+    const rules = dayRules(row.attendance_date);
+    const workMinutes = row.masuk && row.pulang ? actualEffectiveMinutes(row.attendance_date, row.masuk, row.pulang) : null;
     const late = row.masuk ? isLate(row.masuk, deadline) : false;
-    const short = workMinutes !== null && workMinutes < requiredPresenceMinutes;
+    const short = workMinutes !== null && workMinutes < rules.effectiveWorkMinutes;
     return { ...row,
-      target_pulang: row.masuk ? addMinutesToTime(row.masuk, requiredPresenceMinutes) : null,
-      workMinutes, late, short,
+      target_pulang: row.masuk ? targetCheckout(row.attendance_date, row.masuk) : null,
+      workMinutes, late, short, effectiveWorkMinutes: rules.effectiveWorkMinutes, breakMinutes: rules.breakMinutes,
       status: !row.masuk ? 'Belum masuk' : !row.pulang ? 'Belum pulang' : short ? 'Durasi kurang' : 'Durasi terpenuhi'
     };
   });
@@ -223,7 +226,7 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
     return { ...student, hari_hadir: own.filter(d=>d.masuk).length,
       terlambat: lateDays, completeDays, shortDays, totalWorkMinutes };
   });
-  res.json({ month, earliestCheckin, deadline, effectiveWorkMinutes, breakMinutes, requiredPresenceMinutes,
+  res.json({ month, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
     students, days: daily,
     totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length,
       attendanceDays: daily.filter(d=>d.masuk).length,
@@ -252,7 +255,7 @@ app.get('/api/admin/export.csv', auth('admin'), (req, res) => {
     if (/^[\s]*[=+@-]/.test(value)) value = `'${value}`; // cegah formula injection saat dibuka di spreadsheet
     return '"' + value.replace(/"/g,'""') + '"';
   };
-  const csv = ['NIM,Nama,Tanggal,Jenis,Waktu WIB,Target Pulang WIB,Durasi Aktual (menit),Latitude,Longitude,Akurasi GPS (m),Titik,Jarak (m)', ...rows.map(r=>[r.nim,r.name,r.attendance_date,r.type,r.local_time,r.type==='masuk'?addMinutesToTime(r.local_time,requiredPresenceMinutes):'',r.type==='pulang'?(db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date)?.local_time ? minutesBetween(db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date).local_time,r.local_time) : ''):'',r.latitude,r.longitude,r.accuracy,r.point_id,r.distance_m].map(q).join(','))].join('\r\n');
+  const csv = ['NIM,Nama,Tanggal,Jenis,Waktu WIB,Target Pulang WIB,Durasi Aktual (menit),Latitude,Longitude,Akurasi GPS (m),Titik,Jarak (m)', ...rows.map(r=>[r.nim,r.name,r.attendance_date,r.type,r.local_time,r.type==='masuk'?targetCheckout(r.attendance_date,r.local_time):'',r.type==='pulang'?(db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date)?.local_time ? actualEffectiveMinutes(r.attendance_date,db.prepare("SELECT local_time FROM attendance WHERE student_id=(SELECT id FROM students WHERE nim=?) AND attendance_date=? AND type='masuk'").get(r.nim,r.attendance_date).local_time,r.local_time) : ''):'',r.latitude,r.longitude,r.accuracy,r.point_id,r.distance_m].map(q).join(','))].join('\r\n');
   res.setHeader('Content-Type','text/csv; charset=utf-8'); res.setHeader('Content-Disposition',`attachment; filename="presensi-${month}.csv"`); res.send('\ufeff'+csv);
 });
 
