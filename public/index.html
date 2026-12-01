@@ -193,7 +193,58 @@ function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolo
 async function submitAttendance(qrToken){try{msg('studentMsg','Memeriksa GPS dan QR Code…');const pos=await getPosition();const d=await api('/api/attendance',{method:'POST',body:JSON.stringify({qrToken,type:scanType,...pos})});msg('studentMsg',`${d.message} ${d.time} WIB · ${d.status} · ${d.point} · Jarak ${d.distanceMeters} m${d.expectedCheckout?' · Target pulang '+d.expectedCheckout+' WIB':''}${d.actualWorkMinutes!=null?' · Durasi aktual '+Math.floor(d.actualWorkMinutes/60)+'j '+(d.actualWorkMinutes%60)+'m':''}`,'success');loadHistory()}catch(e){msg('studentMsg',e.message,'error')}}
 async function loadQR(){try{const d=await api('/api/admin/qr');$('qr').src=d.qr;qrSeconds=d.expiresIn;clearInterval(qrRefresh);const tick=()=>{$('qrTimer').textContent='QR diperbarui dalam '+qrSeconds+' detik';if(qrSeconds--<=0)loadQR()};tick();qrRefresh=setInterval(tick,1000)}catch(e){msg('qrTimer',e.message,'error')}}
 async function addStudent(){try{const d=await api('/api/admin/students',{method:'POST',body:JSON.stringify({nim:$('newNim').value,name:$('newName').value,password:$('newPassword').value})});msg('addMsg','Mahasiswa '+d.name+' berhasil ditambahkan.','success');$('newNim').value=$('newName').value=$('newPassword').value='';loadStudents()}catch(e){msg('addMsg',e.message,'error')}}
-async function loadStudents(){try{const rows=await api('/api/admin/students');$('studentsList').innerHTML='<h3>Daftar mahasiswa ('+rows.length+')</h3><table><tr><th>NIM</th><th>Nama</th><th>Status</th></tr>'+rows.map(s=>`<tr><td>${esc(s.nim)}</td><td>${esc(s.name)}</td><td>${s.active?'Aktif':'Nonaktif'}</td></tr>`).join('')+'</table>';const sel=$('deleteStudent');if(sel)sel.innerHTML='<option value="">Pilih mahasiswa</option>'+rows.map(s=>`<option value="${s.id}">${esc(s.nim)} — ${esc(s.name)}</option>`).join('')}catch(e){}}
+async function loadStudents(){
+  try{
+    const rows = await api('/api/admin/students');
+
+    $('studentsList').innerHTML =
+      '<h3>Daftar mahasiswa (' + rows.length + ')</h3>' +
+      '<table><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Aksi</th></tr>' +
+      rows.map(s => `
+        <tr>
+          <td>${esc(s.nim)}</td>
+          <td>${esc(s.name)}</td>
+          <td>${s.active ? 'Aktif' : 'Nonaktif'}</td>
+          <td>
+            <button class="secondary" onclick="deleteStudentPermanently(${s.id})">
+              Hapus permanen
+            </button>
+          </td>
+        </tr>
+      `).join('') +
+      '</table>';
+
+    const sel = $('deleteStudent');
+    if(sel){
+      sel.innerHTML =
+        '<option value="">Pilih mahasiswa</option>' +
+        rows.map(s => `<option value="${s.id}">${esc(s.nim)} — ${esc(s.name)}</option>`).join('');
+    }
+  }catch(e){
+    $('studentsList').textContent = e.message;
+  }
+}
+ 
+async function deleteStudentPermanently(id){
+  const yakin = confirm(
+    'PERINGATAN: Akun mahasiswa dan SELURUH riwayat presensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan. Lanjutkan?'
+  );
+
+  if(!yakin) return;
+
+  try{
+    const d = await api('/api/admin/students/' + encodeURIComponent(id), {
+      method: 'DELETE'
+    });
+
+    msg('addMsg', d.message, 'success');
+    await loadStudents();
+    await loadSummary();
+    await loadLocations();
+  }catch(e){
+    msg('addMsg', e.message, 'error');
+  }
+}
 async function deleteStudentAttendance(){const id=$('deleteStudent').value,date=$('deleteAttendanceDate').value;if(!id||!date){msg('deleteAttendanceMsg','Pilih mahasiswa dan tanggal terlebih dahulu.','error');return}if(!confirm('Hapus seluruh presensi masuk dan pulang mahasiswa ini pada '+date+'? Mahasiswa dapat absen ulang.'))return;try{const d=await api('/api/admin/attendance/'+encodeURIComponent(id)+'/'+encodeURIComponent(date),{method:'DELETE'});msg('deleteAttendanceMsg',d.message,'success');loadSummary();loadLocations()}catch(e){msg('deleteAttendanceMsg',e.message,'error')}}
 let summaryCache=null;
 function fmtDuration(mins){if(mins==null)return '-';return Math.floor(mins/60)+' jam '+(mins%60)+' menit'}
