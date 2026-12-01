@@ -43,11 +43,10 @@
   }
 
   table {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-  }
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
 
   th,
   td {
@@ -73,21 +72,7 @@
     min-width: 0;
   }
 }
-/* Geser tabel ke kanan dan kiri di HP */
-@media screen and (max-width: 768px) {
-  table {
-    display: table;
-    width: max-content;
-    min-width: 650px;
-    max-width: none;
-    white-space: nowrap;
-  }
 
-  th,
-  td {
-    white-space: nowrap;
-  }
-}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header class="top"><small>BADAN PENGHUBUNG PROVINSI JAWA TENGAH</small><h1>Presensi Mahasiswa Magang</h1><div>Presensi digital menggunakan QR Code dan validasi GPS</div></header>
 <main class="wrap">
@@ -114,7 +99,37 @@ function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}
 async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();initStudentGuideMap()}catch(e){msg('studentLoginMsg',e.message,'error')}}
 async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
 function logout(){stopScan();clearInterval(qrRefresh);token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');showMode('student')}
-async function loadHistory(){try{const d=await api('/api/student/me');$('history').innerHTML=d.attendance.length?`<table><tr><th>Tanggal</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi</th><th>Status</th></tr>${d.attendance.map(a=>`<tr><td>${esc(a.attendance_date)}</td><td>${esc(a.masuk||'-')}</td><td>${esc(a.expected_checkout||'-')}</td><td>${esc(a.pulang||'-')}</td><td>${a.work_minutes==null?'-':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td><td>${a.late?'Terlambat':a.masuk?'Hadir':'-'}</td></tr>`).join('')}</table>`:'Belum ada riwayat presensi.'}catch(e){$('history').textContent=e.message}}
+async function loadHistory(){
+  try{
+    const d=await api('/api/student/me');
+    $('history').innerHTML=d.attendance.length
+      ? `<div style="width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;border:1px solid #e5ebf1;border-radius:10px;">
+          <table style="min-width:650px;width:max-content;border-collapse:collapse;white-space:nowrap;">
+            <tr>
+              <th>Tanggal</th>
+              <th>Masuk</th>
+              <th>Target pulang</th>
+              <th>Pulang aktual</th>
+              <th>Durasi</th>
+              <th>Status</th>
+            </tr>
+            ${d.attendance.map(a=>`
+              <tr>
+                <td>${esc(a.attendance_date)}</td>
+                <td>${esc(a.masuk||'-')}</td>
+                <td>${esc(a.expected_checkout||'-')}</td>
+                <td>${esc(a.pulang||'-')}</td>
+                <td>${a.work_minutes==null?'-':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td>
+                <td>${a.late?'Terlambat':a.masuk?'Hadir':'-'}</td>
+              </tr>
+            `).join('')}
+          </table>
+        </div>`
+      :'Belum ada riwayat presensi.';
+  }catch(e){
+    $('history').textContent=e.message;
+  }
+}
 function distanceMeters(a,b){
  const rad=x=>x*Math.PI/180, R=6371000;
  const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
