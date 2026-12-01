@@ -82,12 +82,23 @@
 <div class="card"><div class="muted">Selamat datang</div><h2 id="studentName">Mahasiswa</h2><span class="pill" id="studentNim"></span><button class="secondary" style="float:right" onclick="logout()">Keluar</button></div>
 <div class="card"><h2>Panduan lokasi presensi</h2><p class="muted">Lihat posisi HP Anda dan titik lokasi presensi sebelum memindai QR. Lokasi hanya diambil saat Anda menekan tombol perbarui atau melakukan presensi.</p><button class="secondary" id="refreshStudentLocation" onclick="refreshStudentLocation()">Perbarui posisi saya</button><div id="studentLocationInfo" class="notice">Tekan “Perbarui posisi saya” untuk menampilkan posisi terkini.</div><div id="studentGuideMap" style="height:340px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div class="map-legend"><span><i class="legend-dot" style="background:#e53935"></i>Titik kantor</span><span><i class="legend-dot" style="background:#1769d2"></i>Posisi HP Anda</span><span><i class="legend-dot" style="background:#9bc5f2"></i>Radius 150 meter</span></div></div>
 <div class="card"><h2>Presensi hari ini</h2><p class="muted">Pastikan GPS aktif dan izinkan akses lokasi pada browser.</p><div class="notice">Senin–Kamis: jam kerja dihitung mulai 07.30 WIB, kerja efektif 8 jam 15 menit dengan istirahat 30 menit. Jumat: kerja efektif 7 jam dengan istirahat 90 menit dan target pulang 16.00 WIB. Batas masuk tepat waktu sampai 08.30 WIB.</div><div class="actions" style="margin-top:16px"><button onclick="startScan('masuk')">Scan QR — Masuk</button><button class="secondary" onclick="startScan('pulang')">Scan QR — Pulang</button></div><div id="scanArea" class="hidden"><p id="scanLabel"></p><video id="scanVideo" playsinline></video><div class="actions"><button class="secondary" onclick="stopScan()">Tutup kamera</button></div></div><div id="studentMsg"></div></div>
+<div class="card" id="studentSickLeaveCard"><h2>Pengajuan izin sakit</h2>
+<p class="muted">Isi tanggal izin, alasan sakit, dan lampirkan surat dokter. Format JPG, PNG, atau PDF; maksimal 5 MB. Lampiran hanya dapat dilihat admin.</p>
+<label>Tanggal mulai</label><input type="date" id="sickStart">
+<label>Tanggal selesai</label><input type="date" id="sickEnd">
+<label>Alasan sakit</label><input id="sickReason" maxlength="1000" placeholder="Tuliskan alasan sakit">
+<label>Surat dokter (wajib)</label><input type="file" id="sickFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+<button onclick="submitSickLeave()">Kirim pengajuan izin sakit</button><div id="sickStudentMsg"></div>
+<h3>Riwayat pengajuan</h3><div id="sickStudentHistory" class="muted">Memuat riwayat…</div></div>
 <div class="card"><h2>Riwayat presensi</h2><div id="history" class="muted">Memuat riwayat…</div></div></section>
 <section id="adminLogin" class="card hidden"><h2>Login Petugas</h2><label>Username</label><input id="adminUser" value="admin"><label>Password</label><input id="adminPassword" type="password" placeholder="Password admin"><button onclick="adminLogin()">Masuk dashboard</button><div id="adminLoginMsg"></div></section>
 <section id="adminApp" class="hidden"><div class="card"><h2>Dashboard Petugas</h2><button class="secondary" style="float:right" onclick="logout()">Keluar</button><div class="grid" id="stats"></div></div>
 <div class="card"><h2>Peta lokasi presensi mahasiswa</h2><p class="muted">Menampilkan lokasi yang terekam saat mahasiswa melakukan presensi, bukan pelacakan langsung.</p><label>Tanggal presensi</label><input type="date" id="locationDate"><button onclick="loadLocations()">Tampilkan lokasi</button><div id="locationInfo" class="muted" style="margin:10px 0"></div><div id="attendanceMap" style="height:420px;border-radius:12px;overflow:hidden;background:#eef2f6"></div><div id="locationTable"></div></div><div class="card"><h2>QR Code Presensi</h2><p class="muted">QR berlaku singkat dan diperbarui otomatis. Tampilkan di layar petugas untuk dipindai mahasiswa.</p><img id="qr" alt="QR presensi"><div id="qrTimer" class="muted" style="text-align:center"></div><button onclick="loadQR()">Perbarui QR sekarang</button></div>
 <div class="card"><h2>Tambah mahasiswa</h2><div class="grid"><div><label>NIM</label><input id="newNim" placeholder="NIM mahasiswa"></div><div><label>Nama lengkap</label><input id="newName" placeholder="Nama mahasiswa"></div><div><label>Password awal</label><input id="newPassword" type="password" placeholder="Minimal 8 karakter"></div></div><button onclick="addStudent()">Simpan mahasiswa</button><div id="addMsg"></div><div id="studentsList"></div></div>
 <div class="card"><h2>Hapus presensi mahasiswa</h2><p class="muted">Menghapus presensi masuk dan pulang mahasiswa pada tanggal yang dipilih agar mahasiswa dapat melakukan presensi ulang. Tindakan ini tidak dapat dibatalkan.</p><div class="grid"><div><label>Mahasiswa</label><select id="deleteStudent"><option value="">Pilih mahasiswa</option></select></div><div><label>Tanggal presensi</label><input type="date" id="deleteAttendanceDate"></div></div><button class="secondary" onclick="deleteStudentAttendance()">Hapus presensi tanggal ini</button><div id="deleteAttendanceMsg"></div></div>
+<div class="card" id="adminSickLeaveCard"><h2>Persetujuan izin sakit</h2>
+<p class="muted">Surat dokter hanya ditampilkan pada dashboard admin. Periksa lampiran sebelum menyetujui atau menolak.</p>
+<div id="sickAdminList">Memuat pengajuan…</div></div>
 <div class="card" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
 <div class="foot">Sistem Presensi Mahasiswa Magang · Zona waktu Asia/Jakarta</div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
@@ -96,8 +107,8 @@ let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();initStudentGuideMap()}catch(e){msg('studentLoginMsg',e.message,'error')}}
-async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();loadStudentSickLeaves();initStudentGuideMap()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
 function logout(){stopScan();clearInterval(qrRefresh);token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');showMode('student')}
 async function loadHistory(){
   try{
@@ -246,6 +257,73 @@ async function deleteStudentPermanently(id){
   }
 }
 async function deleteStudentAttendance(){const id=$('deleteStudent').value,date=$('deleteAttendanceDate').value;if(!id||!date){msg('deleteAttendanceMsg','Pilih mahasiswa dan tanggal terlebih dahulu.','error');return}if(!confirm('Hapus seluruh presensi masuk dan pulang mahasiswa ini pada '+date+'? Mahasiswa dapat absen ulang.'))return;try{const d=await api('/api/admin/attendance/'+encodeURIComponent(id)+'/'+encodeURIComponent(date),{method:'DELETE'});msg('deleteAttendanceMsg',d.message,'success');loadSummary();loadLocations()}catch(e){msg('deleteAttendanceMsg',e.message,'error')}}
+
+// SICK_LEAVE_FEATURE_V1
+function readFileAsDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(Error('Gagal membaca lampiran.'));
+    reader.readAsDataURL(file);
+  });
+}
+function leaveStatusLabel(status){
+  return status==='approved'?'Disetujui':status==='rejected'?'Ditolak':'Menunggu persetujuan';
+}
+async function submitSickLeave(){
+  const file=$('sickFile').files[0];
+  if(!$('sickStart').value||!$('sickEnd').value||!$('sickReason').value.trim()||!file){
+    msg('sickStudentMsg','Lengkapi tanggal, alasan, dan lampiran surat dokter.','error');return;
+  }
+  if(file.size>5*1024*1024){msg('sickStudentMsg','Ukuran surat dokter maksimal 5 MB.','error');return}
+  const allowed={ 'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf' };
+  if(!allowed[file.type]||!/\.(jpe?g|png|pdf)$/i.test(file.name)){
+    msg('sickStudentMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;
+  }
+  try{
+    const fileData=await readFileAsDataURL(file);
+    const d=await api('/api/student/sick-leaves',{method:'POST',body:JSON.stringify({
+      startDate:$('sickStart').value,endDate:$('sickEnd').value,
+      reason:$('sickReason').value,fileName:file.name,mimeType:file.type,fileData
+    })});
+    msg('sickStudentMsg',d.message,'success');
+    $('sickReason').value='';$('sickFile').value='';
+    await loadStudentSickLeaves();
+  }catch(e){msg('sickStudentMsg',e.message,'error')}
+}
+async function loadStudentSickLeaves(){
+  try{
+    const rows=await api('/api/student/sick-leaves');
+    $('sickStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th></tr>'+
+      rows.map(r=>'<tr><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+esc(r.admin_note||'-')+'</td></tr>').join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
+  }catch(e){$('sickStudentHistory').textContent=e.message}
+}
+async function loadAdminSickLeaves(){
+  try{
+    const rows=await api('/api/admin/sick-leaves');
+    $('sickAdminList').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan</th></tr>'+
+      rows.map(r=>'<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+(r.status==='pending'?'<button onclick="reviewSickLeave('+r.id+',\'approved\')">Setujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Tolak</button>':'-')+'</td></tr>').join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
+  }catch(e){$('sickAdminList').textContent=e.message}
+}
+async function viewSickLeaveFile(id){
+  try{
+    const r=await fetch('/api/admin/sick-leaves/'+encodeURIComponent(id)+'/file',{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Gagal membuka lampiran.')}
+    const blob=await r.blob(),url=URL.createObjectURL(blob),win=window.open(url,'_blank');
+    if(!win)alert('Izinkan pop-up browser untuk melihat surat dokter.');
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){alert(e.message)}
+}
+async function reviewSickLeave(id,status){
+  const label=status==='approved'?'menyetujui':'menolak';
+  if(!confirm('Yakin '+label+' pengajuan izin sakit ini?'))return;
+  const note=prompt('Catatan admin (opsional):')||'';
+  try{
+    const d=await api('/api/admin/sick-leaves/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status,adminNote:note})});
+    alert(d.message);await loadAdminSickLeaves();await loadSummary();
+  }catch(e){alert(e.message)}
+}
+
 let summaryCache=null;
 function fmtDuration(mins){if(mins==null)return '-';return Math.floor(mins/60)+' jam '+(mins%60)+' menit'}
 function statusClass(status){return status==='Durasi terpenuhi'?'status-good':status==='Durasi kurang'?'status-bad':'status-warn'}
@@ -259,6 +337,8 @@ function renderSummary(){
  <div class="report-stats"><div class="report-stat"><span>Jumlah mahasiswa aktif</span><strong>${d.totals.students}</strong></div><div class="report-stat"><span>Mahasiswa hadir</span><strong>${d.totals.hadir}</strong></div><div class="report-stat"><span>Total hari hadir</span><strong>${d.totals.attendanceDays}</strong></div><div class="report-stat"><span>Total keterlambatan</span><strong>${d.totals.terlambat}</strong></div><div class="report-stat"><span>Hari durasi kurang</span><strong>${d.totals.shortDays}</strong></div></div>
  <div class="report-section-title"><h3>Ringkasan per mahasiswa</h3><span class="muted">${students.length} mahasiswa ditampilkan</span></div>
  <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Hari hadir</th><th>Terlambat</th><th>Durasi terpenuhi</th><th>Durasi kurang</th><th>Total durasi tercatat</th></tr></thead><tbody>${students.length?students.map(s=>`<tr><td>${esc(s.nim)}</td><td><b>${esc(s.name)}</b></td><td>${s.hari_hadir}</td><td>${s.terlambat}</td><td>${s.completeDays}</td><td>${s.shortDays}</td><td>${fmtDuration(s.totalWorkMinutes)}</td></tr>`).join(''):'<tr><td colspan="7">Tidak ada mahasiswa yang cocok dengan pencarian.</td></tr>'}</tbody></table></div>
+ <div class="report-section-title"><h3>Daftar izin sakit disetujui</h3><span class="muted">${(d.sickLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).length} pengajuan</span></div>
+ <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Mulai</th><th>Selesai</th><th>Alasan</th><th>Status</th></tr></thead><tbody>${(d.sickLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td><span class="status-pill status-good">Izin Sakit</span></td></tr>`).join('')||'<tr><td colspan="6">Belum ada izin sakit yang disetujui pada bulan ini.</td></tr>'}</tbody></table></div>
  <div class="report-section-title"><h3>Rincian presensi harian</h3><span class="muted">${days.length} catatan per hari</span></div>
  <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>NIM</th><th>Nama mahasiswa</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi tercatat</th><th>Status</th></tr></thead><tbody>${days.length?days.map(x=>`<tr><td>${esc(x.attendance_date)}</td><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.masuk||'-')}</td><td>${esc(x.target_pulang||'-')}</td><td>${esc(x.pulang||'-')}</td><td>${fmtDuration(x.workMinutes)}</td><td><span class="status-pill ${statusClass(x.status)}">${x.late?'Terlambat · ':''}${esc(x.status)}</span></td></tr>`).join(''):'<tr><td colspan="8">Belum ada catatan presensi pada bulan ini.</td></tr>'}</tbody></table></div>`;
 }
