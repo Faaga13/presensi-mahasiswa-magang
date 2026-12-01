@@ -87,8 +87,14 @@
 <label>Tanggal mulai</label><input type="date" id="sickStart">
 <label>Tanggal selesai</label><input type="date" id="sickEnd">
 <label>Alasan sakit</label><input id="sickReason" maxlength="1000" placeholder="Tuliskan alasan sakit">
-<label>Surat dokter (wajib)</label><input type="file" id="sickFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-<button onclick="submitSickLeave()">Kirim pengajuan izin sakit</button><div id="sickStudentMsg"></div>
+<label>Surat dokter (wajib untuk pengajuan baru, opsional saat edit jika tidak mengganti lampiran)</label>
+<input type="file" id="sickFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+
+<button id="sickSubmitBtn" onclick="submitSickLeave()">Kirim pengajuan izin sakit</button>
+<button id="sickCancelEditBtn" class="secondary hidden" onclick="cancelSickLeaveEdit()">Batal edit</button>
+<div id="sickEditInfo" class="muted"></div>
+<div id="sickStudentMsg"></div>
+
 <h3>Riwayat pengajuan</h3><div id="sickStudentHistory" class="muted">Memuat riwayat…</div></div>
 <div class="card"><h2>Riwayat presensi</h2><div id="history" class="muted">Memuat riwayat…</div></div></section>
 <section id="adminLogin" class="card hidden"><h2>Login Petugas</h2><label>Username</label><input id="adminUser" value="admin"><label>Password</label><input id="adminPassword" type="password" placeholder="Password admin"><button onclick="adminLogin()">Masuk dashboard</button><div id="adminLoginMsg"></div></section>
@@ -217,10 +223,13 @@ async function loadStudents(){
           <td>${esc(s.name)}</td>
           <td>${s.active ? 'Aktif' : 'Nonaktif'}</td>
           <td>
-            <button class="secondary" onclick="deleteStudentPermanently(${s.id})">
-              Hapus permanen
-            </button>
-          </td>
+  <button class="secondary" onclick="editStudent(${s.id})">
+    Edit
+  </button>
+  <button class="secondary" onclick="deleteStudentPermanently(${s.id})">
+    Hapus permanen
+  </button>
+</td>
         </tr>
       `).join('') +
       '</table>';
@@ -235,7 +244,32 @@ async function loadStudents(){
     $('studentsList').textContent = e.message;
   }
 }
- 
+
+ async function editStudent(id){
+  try{
+    const rows=await api('/api/admin/students');
+    const s=rows.find(x=>x.id===id);
+    if(!s)return;
+
+    const nim=prompt('Ubah NIM mahasiswa:',s.nim);
+    if(nim===null)return;
+
+    const name=prompt('Ubah nama mahasiswa:',s.name);
+    if(name===null)return;
+
+    const d=await api('/api/admin/students/'+encodeURIComponent(id),{
+      method:'PATCH',
+      body:JSON.stringify({nim,name})
+    });
+
+    msg('addMsg',d.message,'success');
+    await loadStudents();
+    await loadSummary();
+    await loadLocations();
+  }catch(e){
+    msg('addMsg',e.message,'error');
+  }
+}
 async function deleteStudentPermanently(id){
   const yakin = confirm(
     'PERINGATAN: Akun mahasiswa dan SELURUH riwayat presensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan. Lanjutkan?'
@@ -270,40 +304,112 @@ function readFileAsDataURL(file){
 function leaveStatusLabel(status){
   return status==='approved'?'Disetujui':status==='rejected'?'Ditolak':'Menunggu persetujuan';
 }
+let editingSickLeaveId = null;
+let studentSickLeavesCache = [];
+
 async function submitSickLeave(){
   const file=$('sickFile').files[0];
-  if(!$('sickStart').value||!$('sickEnd').value||!$('sickReason').value.trim()||!file){
-    msg('sickStudentMsg','Lengkapi tanggal, alasan, dan lampiran surat dokter.','error');return;
+  const editing=editingSickLeaveId!==null;
+
+  if(!$('sickStart').value||!$('sickEnd').value||!$('sickReason').value.trim()||(!editing&&!file)){
+    msg('sickStudentMsg',editing?'Lengkapi tanggal dan alasan sakit.':'Lengkapi tanggal, alasan, dan lampiran surat dokter.','error');
+    return;
   }
-  if(file.size>5*1024*1024){msg('sickStudentMsg','Ukuran surat dokter maksimal 5 MB.','error');return}
-  const allowed={ 'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf' };
-  if(!allowed[file.type]||!/\.(jpe?g|png|pdf)$/i.test(file.name)){
-    msg('sickStudentMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;
+
+  if(file){
+    if(file.size>5*1024*1024){msg('sickStudentMsg','Ukuran surat dokter maksimal 5 MB.','error');return}
+    const allowed={'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf'};
+    if(!allowed[file.type]||!/\.(jpe?g|png|pdf)$/i.test(file.name)){
+      msg('sickStudentMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;
+    }
   }
+
   try{
-    const fileData=await readFileAsDataURL(file);
-    const d=await api('/api/student/sick-leaves',{method:'POST',body:JSON.stringify({
-      startDate:$('sickStart').value,endDate:$('sickEnd').value,
-      reason:$('sickReason').value,fileName:file.name,mimeType:file.type,fileData
-    })});
+    const body={
+      startDate:$('sickStart').value,
+      endDate:$('sickEnd').value,
+      reason:$('sickReason').value
+    };
+
+    if(file){
+      body.fileName=file.name;
+      body.mimeType=file.type;
+      body.fileData=await readFileAsDataURL(file);
+    }
+
+    const d=await api(
+      editing?'/api/student/sick-leaves/'+encodeURIComponent(editingSickLeaveId):'/api/student/sick-leaves',
+      {method:editing?'PATCH':'POST',body:JSON.stringify(body)}
+    );
+
     msg('sickStudentMsg',d.message,'success');
-    $('sickReason').value='';$('sickFile').value='';
+    cancelSickLeaveEdit();
     await loadStudentSickLeaves();
-  }catch(e){msg('sickStudentMsg',e.message,'error')}
+  }catch(e){
+    msg('sickStudentMsg',e.message,'error');
+  }
 }
+
 async function loadStudentSickLeaves(){
   try{
     const rows=await api('/api/student/sick-leaves');
-    $('sickStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th></tr>'+
-      rows.map(r=>'<tr><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+esc(r.admin_note||'-')+'</td></tr>').join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
-  }catch(e){$('sickStudentHistory').textContent=e.message}
+    studentSickLeavesCache=rows;
+
+    $('sickStudentHistory').innerHTML=rows.length
+      ?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th><th>Aksi</th></tr>'+
+      rows.map(r=>'<tr><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+esc(r.admin_note||'-')+'</td><td>'+(r.status==='pending'?'<button class="secondary" onclick="editSickLeave('+r.id+')">Edit</button>':'-')+'</td></tr>').join('')+
+      '</table></div>'
+      :'Belum ada pengajuan izin sakit.';
+  }catch(e){
+    $('sickStudentHistory').textContent=e.message;
+  }
+}
+
+function editSickLeave(id){
+  const r=studentSickLeavesCache.find(x=>x.id===id);
+  if(!r||r.status!=='pending')return;
+
+  editingSickLeaveId=id;
+  $('sickStart').value=r.start_date;
+  $('sickEnd').value=r.end_date;
+  $('sickReason').value=r.reason;
+  $('sickFile').value='';
+  $('sickSubmitBtn').textContent='Simpan perubahan';
+  $('sickCancelEditBtn').classList.remove('hidden');
+  $('sickEditInfo').textContent='Sedang mengedit pengajuan. Pilih lampiran baru hanya jika ingin mengganti surat dokter yang lama.';
+  $('studentSickLeaveCard')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function cancelSickLeaveEdit(){
+  editingSickLeaveId=null;
+  $('sickStart').value='';
+  $('sickEnd').value='';
+  $('sickReason').value='';
+  $('sickFile').value='';
+  $('sickSubmitBtn').textContent='Kirim pengajuan izin sakit';
+  $('sickCancelEditBtn').classList.add('hidden');
+  $('sickEditInfo').textContent='';
 }
 async function loadAdminSickLeaves(){
   try{
     const rows=await api('/api/admin/sick-leaves');
     $('sickAdminList').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan</th></tr>'+
-      rows.map(r=>'<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+(r.status==='pending'?'<button onclick="reviewSickLeave('+r.id+',\'approved\')">Setujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Tolak</button>':'-')+'</td></tr>').join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
-  }catch(e){$('sickAdminList').textContent=e.message}
+      rows.map(r=>{
+        let actions='';
+
+        if(r.status==='pending'){
+          actions='<button onclick="reviewSickLeave('+r.id+',\'approved\')">Setujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Tolak</button>';
+        }else if(r.status==='approved'){
+          actions='<button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Ubah jadi ditolak</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'pending\')">Kembalikan ke menunggu</button>';
+        }else{
+          actions='<button onclick="reviewSickLeave('+r.id+',\'approved\')">Ubah jadi disetujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'pending\')">Kembalikan ke menunggu</button>';
+        }
+
+        return '<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+actions+'</td></tr>';
+      }).join('')+'</table></div>':'Belum ada pengajuan izin sakit.';
+  }catch(e){
+    $('sickAdminList').textContent=e.message;
+  }
 }
 async function viewSickLeaveFile(id){
   try{
@@ -315,13 +421,29 @@ async function viewSickLeaveFile(id){
   }catch(e){alert(e.message)}
 }
 async function reviewSickLeave(id,status){
-  const label=status==='approved'?'menyetujui':'menolak';
+  const labels={
+    approved:'menyetujui',
+    rejected:'menolak',
+    pending:'membatalkan keputusan dan mengembalikan ke status menunggu'
+  };
+
+  const label=labels[status];
   if(!confirm('Yakin '+label+' pengajuan izin sakit ini?'))return;
-  const note=prompt('Catatan admin (opsional):')||'';
+
+  const note=status==='pending'?'':(prompt('Catatan admin (opsional):')||'');
+
   try{
-    const d=await api('/api/admin/sick-leaves/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status,adminNote:note})});
-    alert(d.message);await loadAdminSickLeaves();await loadSummary();
-  }catch(e){alert(e.message)}
+    const d=await api('/api/admin/sick-leaves/'+encodeURIComponent(id),{
+      method:'PATCH',
+      body:JSON.stringify({status,adminNote:note})
+    });
+
+    alert(d.message);
+    await loadAdminSickLeaves();
+    await loadSummary();
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 let summaryCache=null;
