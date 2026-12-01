@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR Presensi Mahasiswa Magang</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17324d;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}.panel{background:white;border-radius:22px;padding:clamp(20px,4vw,40px);width:min(900px,100%);text-align:center;box-shadow:0 12px 40px #18344f18}.brand{font-size:13px;letter-spacing:.12em;color:#526579;font-weight:700}.title{font-size:clamp(24px,4vw,38px);margin:12px 0}.hint{color:#64748b}.qr{width:min(65vw,440px);max-width:100%;display:block;margin:20px auto}.timer{font-size:18px;font-weight:700;color:#1769aa}.foot{font-size:12px;color:#8290a0;margin-top:22px}.error{color:#a12d2d}
+</style></head><body><main class="panel"><div class="brand">BADAN PENGHUBUNG PROVINSI JAWA TENGAH</div><h1 class="title">QR Code Presensi Mahasiswa Magang</h1><p class="hint">Silakan login pada HP masing-masing, lalu pindai QR ini untuk presensi masuk atau pulang.</p><img id="qr" class="qr" alt="QR Code presensi"><div id="timer" class="timer">Memuat QR Code…</div><p id="error" class="hint"></p><div class="foot">QR diperbarui otomatis · Zona waktu Asia/Jakarta</div></main>
+<script>
+let left=0, timer=null;
+async function refreshQR(){try{const r=await fetch('/api/qr',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal memuat QR');document.getElementById('qr').src=d.qr;left=d.expiresIn;document.getElementById('error').textContent='';clearInterval(timer);const tick=()=>{document.getElementById('timer').textContent='QR berganti dalam '+left+' detik';if(left--<=0)refreshQR()};tick();timer=setInterval(tick,1000)}catch(e){document.getElementById('error').textContent=e.message;setTimeout(refreshQR,5000)}}
+refreshQR();
+</script></body></html>
