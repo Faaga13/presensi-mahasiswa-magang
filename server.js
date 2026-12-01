@@ -12,6 +12,8 @@ const crypto = require('crypto');
 const { addMinutesToTime, minutesBetween, isLate } = require('./lib/attendance-rules');
 
 const app = express();
+// Trust only the local Cloudflare tunnel proxy; avoids trusting arbitrary client headers.
+app.set('trust proxy', 'loopback');
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
 const QR_SECRET = process.env.QR_SECRET;
