@@ -69,6 +69,44 @@ CREATE TABLE IF NOT EXISTS sick_leaves (
   reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_sick_leaves_student_dates ON sick_leaves(student_id, start_date, end_date);
+CREATE TABLE IF NOT EXISTS holidays (
+  holiday_date TEXT PRIMARY KEY,
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS wfh_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  assignment_date TEXT NOT NULL,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(assignment_date, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS wfh_attendance (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  attendance_date TEXT NOT NULL,
+  checkin_time TEXT,
+  checkout_time TEXT,
+  checkin_latitude REAL,
+  checkin_longitude REAL,
+  checkin_accuracy REAL,
+  checkout_latitude REAL,
+  checkout_longitude REAL,
+  checkout_accuracy REAL,
+  target_checkout TEXT,
+  late INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT,
+  UNIQUE(student_id, attendance_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wfh_assignments_date
+ON wfh_assignments(assignment_date);
+
+CREATE INDEX IF NOT EXISTS idx_wfh_attendance_date
+ON wfh_attendance(attendance_date);
+
 CREATE TABLE IF NOT EXISTS workday_settings (
   weekday INTEGER PRIMARY KEY CHECK(weekday BETWEEN 0 AND 6),
   enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))
@@ -413,6 +451,187 @@ app.get('/api/admin/sick-leaves/:id/file', auth('admin'), (req, res) => {
 
 app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, workStart, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00', timezone: 'Asia/Jakarta' }));
 
+const defaultWorkdays = [
+  { weekday: 0, enabled: 0 },
+  { weekday: 1, enabled: 1 },
+  { weekday: 2, enabled: 1 },
+  { weekday: 3, enabled: 1 },
+  { weekday: 4, enabled: 1 },
+  { weekday: 5, enabled: 1 },
+  { weekday: 6, enabled: 0 }
+];
+
+const saveDefaultWorkdays = db.prepare(`
+  INSERT OR IGNORE INTO workday_settings (weekday, enabled)
+  VALUES (?, ?)
+`);
+
+for (const day of defaultWorkdays) {
+  saveDefaultWorkdays.run(day.weekday, day.enabled);
+}
+
+app.get('/api/admin/workdays', auth('admin'), (req, res) => {
+  const days = db.prepare(`
+    SELECT weekday, enabled
+    FROM workday_settings
+    ORDER BY weekday
+  `).all();
+
+  res.json({ days });
+});
+
+app.put('/api/admin/workdays', auth('admin'), (req, res) => {
+  const { days } = req.body || {};
+
+  if (!Array.isArray(days) || days.length !== 7) {
+    return res.status(400).json({ error: 'Pengaturan harus memuat 7 hari.' });
+  }
+
+  const valid = days.every(day =>
+    Number.isInteger(day.weekday) &&
+    day.weekday >= 0 &&
+    day.weekday <= 6 &&
+    (day.enabled === 0 || day.enabled === 1 || day.enabled === true || day.enabled === false)
+  );
+
+  if (!valid || new Set(days.map(day => day.weekday)).size !== 7) {
+    return res.status(400).json({ error: 'Pengaturan hari kerja tidak valid.' });
+  }
+
+  const updateDay = db.prepare(`
+    INSERT INTO workday_settings (weekday, enabled)
+    VALUES (?, ?)
+    ON CONFLICT(weekday) DO UPDATE SET enabled=excluded.enabled
+  `);
+
+  const saveDays = db.transaction(() => {
+    for (const day of days) {
+      updateDay.run(day.weekday, day.enabled ? 1 : 0);
+    }
+  });
+
+  saveDays();
+
+  res.json({ message: 'Pengaturan hari kerja berhasil disimpan.' });
+});
+
+app.get('/api/admin/holidays', auth('admin'), (req, res) => {
+  const holidays = db.prepare(`
+    SELECT holiday_date, description
+    FROM holidays
+    ORDER BY holiday_date
+  `).all();
+
+  res.json({ holidays });
+});
+
+app.post('/api/admin/holidays', auth('admin'), (req, res) => {
+  const { date, description } = req.body || {};
+
+  if (
+    typeof date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+  ) {
+    return res.status(400).json({ error: 'Tanggal libur tidak valid.' });
+  }
+
+  db.prepare(`
+    INSERT INTO holidays (holiday_date, description)
+    VALUES (?, ?)
+    ON CONFLICT(holiday_date)
+    DO UPDATE SET description=excluded.description
+  `).run(date, String(description || '').trim().slice(0, 120));
+
+  res.json({ message: 'Hari libur berhasil disimpan.' });
+});
+
+app.delete('/api/admin/holidays/:date', auth('admin'), (req, res) => {
+  const date = req.params.date;
+
+  const result = db.prepare(`
+    DELETE FROM holidays WHERE holiday_date=?
+  `).run(date);
+
+  if (!result.changes) {
+    return res.status(404).json({ error: 'Tanggal libur tidak ditemukan.' });
+  }
+
+  res.json({ message: 'Hari libur berhasil dihapus.' });
+});
+
+app.get('/api/admin/wfh-assignments', auth('admin'), (req, res) => {
+  const assignments = db.prepare(`
+    SELECT
+      w.id,
+      w.assignment_date,
+      w.student_id,
+      s.nim,
+      s.name
+    FROM wfh_assignments w
+    JOIN students s ON s.id = w.student_id
+    ORDER BY w.assignment_date DESC, s.name
+  `).all();
+
+  res.json({ assignments });
+});
+
+app.post('/api/admin/wfh-assignments', auth('admin'), (req, res) => {
+  const { date, studentId } = req.body || {};
+  const id = Number(studentId);
+
+  if (
+    typeof date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+  ) {
+    return res.status(400).json({ error: 'Tanggal WFH tidak valid.' });
+  }
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'Mahasiswa tidak valid.' });
+  }
+
+  const student = db.prepare(
+    'SELECT id FROM students WHERE id=? AND active=1'
+  ).get(id);
+
+  if (!student) {
+    return res.status(404).json({ error: 'Mahasiswa aktif tidak ditemukan.' });
+  }
+
+  if (db.prepare(
+    'SELECT 1 FROM holidays WHERE holiday_date=?'
+  ).get(date)) {
+    return res.status(400).json({ error: 'Tanggal tersebut sudah ditetapkan sebagai hari libur.' });
+  }
+
+  db.prepare(`
+    INSERT OR IGNORE INTO wfh_assignments (assignment_date, student_id)
+    VALUES (?, ?)
+  `).run(date, id);
+
+  res.json({ message: 'Penugasan WFH berhasil disimpan.' });
+});
+
+app.delete('/api/admin/wfh-assignments/:id', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID penugasan tidak valid.' });
+  }
+
+  const result = db.prepare(
+    'DELETE FROM wfh_assignments WHERE id=?'
+  ).run(id);
+
+  if (!result.changes) {
+    return res.status(404).json({ error: 'Penugasan WFH tidak ditemukan.' });
+  }
+
+  res.json({ message: 'Penugasan WFH berhasil dibatalkan.' });
+});
+
 app.post('/api/login/student', (req, res) => {
   const { nim, password } = req.body || {};
   if (!nim || !password) return res.status(400).json({ error: 'NIM dan password wajib diisi.' });
@@ -496,6 +715,161 @@ app.post('/api/attendance', auth('student'), (req, res) => {
   }
   const late = type === 'masuk' && isLate(local.time, deadline);
   res.json({ message: type === 'pulang' && revisedCheckout ? 'Presensi pulang diperbarui. Waktu pulang terakhir yang disimpan.' : `Presensi ${type} berhasil.`, revisedCheckout, type, date: local.date, time: local.time, status: type === 'masuk' ? (late ? 'Terlambat' : 'Tepat waktu') : (actualWorkMinutes >= rules.effectiveWorkMinutes ? 'Durasi terpenuhi' : 'Pulang lebih awal'), expectedCheckout, actualWorkMinutes, effectiveWorkMinutes: rules.effectiveWorkMinutes, breakMinutes: rules.breakMinutes, requiredPresenceMinutes: rules.effectiveWorkMinutes + rules.breakMinutes, point: nearest.name, distanceMeters: Math.round(nearest.distance), accuracy: acc });
+});
+
+app.get('/api/student/wfh-status', auth('student'), (req, res) => {
+  const local = localDateTime(new Date());
+
+  const assignment = db.prepare(`
+    SELECT id FROM wfh_assignments
+    WHERE student_id=? AND assignment_date=?
+  `).get(req.user.id, local.date);
+
+  const attendance = assignment
+    ? db.prepare(`
+        SELECT checkin_time, checkout_time, target_checkout,
+               checkin_latitude, checkin_longitude, checkin_accuracy,
+               checkout_latitude, checkout_longitude, checkout_accuracy
+        FROM wfh_attendance
+        WHERE student_id=? AND attendance_date=?
+      `).get(req.user.id, local.date)
+    : null;
+
+  res.json({
+    date: local.date,
+    assigned: Boolean(assignment),
+    attendance: attendance || null,
+    checkinOpen: local.hourMinute >= '06:00' && local.hourMinute <= '08:00'
+  });
+});
+
+app.post('/api/student/wfh-attendance', auth('student'), (req, res) => {
+  const { type, latitude, longitude, accuracy } = req.body || {};
+
+  if (!['masuk', 'pulang'].includes(type)) {
+    return res.status(400).json({ error: 'Jenis presensi tidak valid.' });
+  }
+
+  if (![latitude, longitude].every(v => Number.isFinite(Number(v)))) {
+    return res.status(400).json({ error: 'Koordinat GPS wajib tersedia.' });
+  }
+
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  const acc = Number.isFinite(Number(accuracy)) ? Number(accuracy) : null;
+
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return res.status(400).json({ error: 'Koordinat GPS tidak valid.' });
+  }
+
+  const now = new Date();
+  const local = localDateTime(now);
+
+  const assignment = db.prepare(`
+    SELECT id FROM wfh_assignments
+    WHERE student_id=? AND assignment_date=?
+  `).get(req.user.id, local.date);
+
+  if (!assignment) {
+    return res.status(403).json({ error: 'Anda tidak mendapat penugasan WFH pada tanggal ini.' });
+  }
+
+  const weekday = new Date(`${local.date}T12:00:00+07:00`).getDay();
+  const workday = db.prepare(`
+    SELECT enabled FROM workday_settings WHERE weekday=?
+  `).get(weekday);
+
+  if (!workday || !workday.enabled) {
+    return res.status(403).json({ error: 'Hari ini tidak diaktifkan sebagai hari kerja.' });
+  }
+
+  const holiday = db.prepare(`
+    SELECT holiday_date FROM holidays WHERE holiday_date=?
+  `).get(local.date);
+
+  if (holiday) {
+    return res.status(403).json({ error: 'Hari ini ditetapkan sebagai hari libur.' });
+  }
+
+  if (type === 'masuk') {
+    if (local.hourMinute < '06:00' || local.hourMinute > '08:00') {
+      return res.status(403).json({ error: 'Presensi WFH masuk hanya dibuka pukul 06.00–08.00 WIB.' });
+    }
+
+    const existing = db.prepare(`
+      SELECT id FROM wfh_attendance
+      WHERE student_id=? AND attendance_date=?
+    `).get(req.user.id, local.date);
+
+    if (existing) {
+      return res.status(409).json({ error: 'Presensi WFH masuk hari ini sudah tercatat.' });
+    }
+
+    const effectiveStart = local.hourMinute < '07:00'
+      ? '07:00'
+      : local.hourMinute;
+
+    const targetCheckout = addMinutesToTime(effectiveStart, 420);
+
+    db.prepare(`
+      INSERT INTO wfh_attendance (
+        student_id, attendance_date, checkin_time,
+        checkin_latitude, checkin_longitude, checkin_accuracy,
+        target_checkout
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      req.user.id, local.date, local.hourMinute,
+      lat, lng, acc, targetCheckout
+    );
+
+    return res.json({
+      message: 'Presensi masuk WFH berhasil.',
+      type: 'masuk',
+      time: local.hourMinute,
+      targetCheckout
+    });
+  }
+
+  const existing = db.prepare(`
+    SELECT * FROM wfh_attendance
+    WHERE student_id=? AND attendance_date=?
+  `).get(req.user.id, local.date);
+
+  if (!existing || !existing.checkin_time) {
+    return res.status(400).json({ error: 'Presensi masuk WFH belum tercatat.' });
+  }
+
+  const effectiveStart = existing.checkin_time < '07:00'
+    ? '07:00'
+    : existing.checkin_time;
+
+  if (local.hourMinute < effectiveStart) {
+    return res.status(400).json({ error: 'Waktu pulang belum melewati waktu mulai perhitungan kerja.' });
+  }
+
+  const actualWorkMinutes = minutesBetween(effectiveStart, local.hourMinute);
+
+  db.prepare(`
+    UPDATE wfh_attendance
+    SET checkout_time=?,
+        checkout_latitude=?,
+        checkout_longitude=?,
+        checkout_accuracy=?,
+        updated_at=CURRENT_TIMESTAMP
+    WHERE student_id=? AND attendance_date=?
+  `).run(
+    local.hourMinute, lat, lng, acc,
+    req.user.id, local.date
+  );
+
+  res.json({
+    message: 'Presensi pulang WFH berhasil.',
+    type: 'pulang',
+    time: local.hourMinute,
+    targetCheckout: existing.target_checkout,
+    actualWorkMinutes,
+    status: actualWorkMinutes >= 420 ? 'Durasi terpenuhi' : 'Pulang lebih awal'
+  });
 });
 
 app.get('/api/student/me', auth('student'), (req, res) => {
