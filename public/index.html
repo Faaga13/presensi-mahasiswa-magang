@@ -1296,6 +1296,41 @@ table button {
 
   <div class="admin-stats-heading">Ringkasan Kehadiran</div>
   <div class="grid" id="stats"></div>
+  
+<div class="card" id="adminScheduleCard">
+  <h2>📅 Pengaturan Jadwal Magang</h2>
+  <p>Atur hari kerja, hari libur, dan penugasan WFH mahasiswa.</p>
+
+  <h3>Hari Kerja</h3>
+  <div id="scheduleDaysAdmin">Memuat pengaturan hari kerja...</div>
+
+  <hr>
+
+  <h3>Hari Libur</h3>
+  <label for="newHolidayDate">Tanggal libur</label>
+  <input type="date" id="newHolidayDate">
+
+  <label for="newHolidayName">Keterangan libur</label>
+  <input id="newHolidayName" maxlength="120" placeholder="Contoh: Libur nasional">
+
+  <button onclick="addScheduleHoliday()">Tambah Hari Libur</button>
+  <div id="scheduleHolidaysAdmin"></div>
+
+  <hr>
+
+  <h3>Penugasan WFH</h3>
+  <label for="wfhDate">Tanggal WFH</label>
+  <input type="date" id="wfhDate">
+
+  <label for="wfhStudent">Mahasiswa</label>
+  <select id="wfhStudent">
+    <option value="">Pilih mahasiswa</option>
+  </select>
+
+  <button onclick="assignWFH()">Tetapkan WFH</button>
+  <div id="wfhAssignmentsAdmin"></div>
+</div>
+
 </div>
 
 
