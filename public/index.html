@@ -1168,6 +1168,36 @@ table button {
 </div>
 
 
+<div class="card hidden" id="studentWfhCard">
+  <div class="section-heading">
+    <div class="section-icon">🏠</div>
+    <div>
+      <div class="muted">PENUGASAN KHUSUS</div>
+      <h2>Presensi Work From Home</h2>
+    </div>
+  </div>
+
+  <div id="studentWfhSchedule" class="notice">
+    Memuat informasi jadwal WFH...
+  </div>
+
+  <p class="muted">
+    Presensi WFH tidak memerlukan QR Code dan tidak dibatasi radius kantor.
+    GPS tetap direkam sebagai catatan lokasi presensi.
+  </p>
+
+  <div class="attendance-actions">
+    <button id="wfhCheckinBtn" onclick="submitWFHAttendance('masuk')">
+      Presensi Masuk WFH
+    </button>
+    <button id="wfhCheckoutBtn" class="secondary" onclick="submitWFHAttendance('pulang')">
+      Presensi Pulang WFH
+    </button>
+  </div>
+
+  <div id="studentWfhMsg"></div>
+</div>
+
 <div class="card attendance-card">
   <div class="section-heading">
     <div class="section-icon">🕒</div>
@@ -1188,7 +1218,7 @@ table button {
     <p>Batas masuk tepat waktu sampai 08.30 WIB.</p>
   </div>
 
-  <div class="attendance-actions">
+  <div class="attendance-actions" id="wfoAttendanceActions">
     <button onclick="startScan('masuk')">▣ Scan QR — Masuk</button>
     <button class="secondary" onclick="startScan('pulang')">▣ Scan QR — Pulang</button>
   </div>
@@ -1476,8 +1506,8 @@ let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();loadStudentSickLeaves();initStudentGuideMap()}catch(e){msg('studentLoginMsg',e.message,'error')}}
-async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();loadStudentSickLeaves();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadWorkdaySettings();loadScheduleHolidays();loadWFHAssignments();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
 function logout(){stopScan();clearInterval(qrRefresh);token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');showMode('student')}
 async function loadHistory(){
   try{
@@ -1571,6 +1601,76 @@ async function scanLoop(){if(!scanActive)return;try{const codes=await detector.d
 function stopScan(){scanActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('scanArea').classList.add('hidden')}
 function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(Error('Perangkat tidak mendukung GPS.'));navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(Error('Gagal mendapatkan lokasi GPS: '+e.message)),{enableHighAccuracy:true,timeout:15000,maximumAge:0})})}
 async function submitAttendance(qrToken){try{msg('studentMsg','Memeriksa GPS dan QR Code…');const pos=await getPosition();const d=await api('/api/attendance',{method:'POST',body:JSON.stringify({qrToken,type:scanType,...pos})});msg('studentMsg',`${d.message} ${d.time} WIB · ${d.status} · ${d.point} · Jarak ${d.distanceMeters} m${d.expectedCheckout?' · Target pulang '+d.expectedCheckout+' WIB':''}${d.actualWorkMinutes!=null?' · Durasi aktual '+Math.floor(d.actualWorkMinutes/60)+'j '+(d.actualWorkMinutes%60)+'m':''}`,'success');loadHistory()}catch(e){msg('studentMsg',e.message,'error')}}
+
+async function loadWFHStatus() {
+  try {
+    const d = await api('/api/student/wfh-status');
+
+    const card = $('studentWfhCard');
+    const wfo = $('wfoAttendanceActions');
+
+    if (!d.assigned) {
+      card.classList.add('hidden');
+      wfo.classList.remove('hidden');
+      return;
+    }
+
+    card.classList.remove('hidden');
+    wfo.classList.add('hidden');
+
+    const a = d.attendance;
+
+    $('studentWfhSchedule').innerHTML = `
+      <strong>Jadwal WFH: ${d.date}</strong>
+      <p>Check-in: 06.00–08.00 WIB</p>
+      <p>Perhitungan kerja dimulai pukul 07.00 WIB.</p>
+      <p>Target pulang: ${a?.target_checkout || 'Menunggu presensi masuk'} WIB</p>
+      <p>Presensi masuk: ${a?.checkin_time || 'Belum tercatat'}</p>
+      <p>Presensi pulang: ${a?.checkout_time || 'Belum tercatat'}</p>
+    `;
+
+    $('wfhCheckinBtn').disabled = Boolean(a?.checkin_time) || !d.checkinOpen;
+    $('wfhCheckoutBtn').disabled = !a?.checkin_time;
+
+    if (a?.checkout_time) {
+      msg('studentWfhMsg', 'Presensi masuk dan pulang WFH sudah tercatat.', 'success');
+    } else if (a?.checkin_time) {
+      msg('studentWfhMsg', 'Presensi masuk sudah tercatat. Jangan lupa presensi pulang.', 'success');
+    } else if (!d.checkinOpen) {
+      msg('studentWfhMsg', 'Presensi masuk WFH hanya dibuka pukul 06.00–08.00 WIB.', 'error');
+    } else {
+      msg('studentWfhMsg', 'Silakan lakukan presensi WFH.', 'success');
+    }
+  } catch (e) {
+    msg('studentWfhMsg', e.message, 'error');
+  }
+}
+
+async function submitWFHAttendance(type) {
+  try {
+    msg('studentWfhMsg', 'Mengambil lokasi GPS...');
+
+    const pos = await getPosition();
+
+    msg('studentWfhMsg', 'Mengirim presensi WFH...');
+
+    const d = await api('/api/student/wfh-attendance', {
+      method: 'POST',
+      body: JSON.stringify({ type, ...pos })
+    });
+
+    msg(
+      'studentWfhMsg',
+      `${d.message} ${d.time} WIB${d.targetCheckout ? ' · Target pulang ' + d.targetCheckout + ' WIB' : ''}`,
+      'success'
+    );
+
+    await loadWFHStatus();
+  } catch (e) {
+    msg('studentWfhMsg', e.message, 'error');
+  }
+}
+
 async function loadQR(){try{const d=await api('/api/admin/qr');$('qr').src=d.qr;qrSeconds=d.expiresIn;clearInterval(qrRefresh);const tick=()=>{$('qrTimer').textContent='QR diperbarui dalam '+qrSeconds+' detik';if(qrSeconds--<=0)loadQR()};tick();qrRefresh=setInterval(tick,1000)}catch(e){msg('qrTimer',e.message,'error')}}
 async function addStudent(){try{const d=await api('/api/admin/students',{method:'POST',body:JSON.stringify({nim:$('newNim').value,name:$('newName').value,password:$('newPassword').value})});msg('addMsg','Mahasiswa '+d.name+' berhasil ditambahkan.','success');$('newNim').value=$('newName').value=$('newPassword').value='';loadStudents()}catch(e){msg('addMsg',e.message,'error')}}
 
@@ -1604,11 +1704,183 @@ async function loadStudents(){
         '<option value="">Pilih mahasiswa</option>' +
         rows.map(s => `<option value="${s.id}">${esc(s.nim)} — ${esc(s.name)}</option>`).join('');
     }
+    const wfhSel = $('wfhStudent');
+if(wfhSel){
+  wfhSel.innerHTML =
+    '<option value="">Pilih mahasiswa</option>' +
+    rows
+      .filter(s => s.active)
+      .map(s => `<option value="${s.id}">${esc(s.nim)} — ${esc(s.name)}</option>`)
+      .join('');
+}
   }catch(e){
     $('studentsList').textContent = e.message;
   }
 }
+async function loadWorkdaySettings() {
+  try {
+    const d = await api('/api/admin/workdays');
+    const names = [
+      'Minggu', 'Senin', 'Selasa', 'Rabu',
+      'Kamis', 'Jumat', 'Sabtu'
+    ];
+    const order = [1, 2, 3, 4, 5, 6, 0];
 
+    $('scheduleDaysAdmin').innerHTML =
+      order.map(day => {
+        const setting = d.days.find(x => x.weekday === day);
+        return `
+          <label style="display:block;margin:8px 0">
+            <input type="checkbox"
+              id="workday-${day}"
+              ${setting && setting.enabled ? 'checked' : ''}>
+            ${names[day]}
+          </label>
+        `;
+      }).join('') +
+      '<button onclick="saveWorkdaySettings()">Simpan Hari Kerja</button>';
+
+  } catch (e) {
+    $('scheduleDaysAdmin').textContent = e.message;
+  }
+}
+
+async function saveWorkdaySettings() {
+  try {
+    const days = Array.from({ length: 7 }, (_, weekday) => ({
+      weekday,
+      enabled: $('workday-' + weekday).checked
+    }));
+
+    const d = await api('/api/admin/workdays', {
+      method: 'PUT',
+      body: JSON.stringify({ days })
+    });
+
+    alert(d.message);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+  async function loadScheduleHolidays() {
+  try {
+    const d = await api('/api/admin/holidays');
+
+    $('scheduleHolidaysAdmin').innerHTML = d.holidays.length
+      ? d.holidays.map(h => `
+          <div class="notice" style="margin-top:8px">
+            <strong>${esc(h.holiday_date)}</strong>
+            — ${esc(h.description || 'Hari libur')}
+            <button class="secondary"
+              onclick="deleteScheduleHoliday('${esc(h.holiday_date)}')">
+              Hapus
+            </button>
+          </div>
+        `).join('')
+      : '<p class="muted">Belum ada tanggal libur.</p>';
+  } catch (e) {
+    $('scheduleHolidaysAdmin').textContent = e.message;
+  }
+}
+
+async function addScheduleHoliday() {
+  try {
+    const date = $('newHolidayDate').value;
+    const description = $('newHolidayName').value.trim();
+
+    if (!date) {
+      alert('Pilih tanggal libur terlebih dahulu.');
+      return;
+    }
+
+    const d = await api('/api/admin/holidays', {
+      method: 'POST',
+      body: JSON.stringify({ date, description })
+    });
+
+    $('newHolidayDate').value = '';
+    $('newHolidayName').value = '';
+
+    alert(d.message);
+    await loadScheduleHolidays();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function deleteScheduleHoliday(date) {
+  if (!confirm('Hapus tanggal libur ' + date + '?')) return;
+
+  try {
+    const d = await api(
+      '/api/admin/holidays/' + encodeURIComponent(date),
+      { method: 'DELETE' }
+    );
+
+    alert(d.message);
+    await loadScheduleHolidays();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+  async function loadWFHAssignments() {
+  try {
+    const d = await api('/api/admin/wfh-assignments');
+
+    $('wfhAssignmentsAdmin').innerHTML = d.assignments.length
+      ? d.assignments.map(a => `
+          <div class="notice" style="margin-top:8px">
+            <strong>${esc(a.assignment_date)}</strong>
+            <p>${esc(a.nim)} — ${esc(a.name)}</p>
+            <button class="secondary"
+              onclick="deleteWFHAssignment(${a.id})">
+              Batalkan WFH
+            </button>
+          </div>
+        `).join('')
+      : '<p class="muted">Belum ada penugasan WFH.</p>';
+  } catch (e) {
+    $('wfhAssignmentsAdmin').textContent = e.message;
+  }
+}
+
+async function assignWFH() {
+  try {
+    const date = $('wfhDate').value;
+    const studentId = $('wfhStudent').value;
+
+    if (!date || !studentId) {
+      alert('Pilih tanggal dan mahasiswa terlebih dahulu.');
+      return;
+    }
+
+    const d = await api('/api/admin/wfh-assignments', {
+      method: 'POST',
+      body: JSON.stringify({ date, studentId })
+    });
+
+    alert(d.message);
+    await loadWFHAssignments();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function deleteWFHAssignment(id) {
+  if (!confirm('Batalkan penugasan WFH ini?')) return;
+
+  try {
+    const d = await api(
+      '/api/admin/wfh-assignments/' + encodeURIComponent(id),
+      { method: 'DELETE' }
+    );
+
+    alert(d.message);
+    await loadWFHAssignments();
+  } catch (e) {
+    alert(e.message);
+  }
+}
  async function editStudent(id){
   try{
     const rows=await api('/api/admin/students');
