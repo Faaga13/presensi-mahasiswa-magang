@@ -747,6 +747,7 @@ function cancelSickLeaveEdit(){
   $('sickCancelEditBtn').classList.add('hidden');
   $('sickEditInfo').textContent='';
 }
+
 async function loadAdminSickLeaves(){
   try{
     const rows=await api('/api/admin/sick-leaves');
@@ -760,9 +761,9 @@ async function loadAdminSickLeaves(){
       if(month){
         const firstDay=month+'-01';
         const year=Number(month.slice(0,4));
-const monthNumber=Number(month.slice(5,7));
-const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
-  String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
+        const monthNumber=Number(month.slice(5,7));
+        const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
+          String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
 
         matchMonth=r.start_date<=lastDay&&r.end_date>=firstDay;
       }
@@ -771,7 +772,7 @@ const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
     });
 
     $('sickAdminList').innerHTML=filtered.length
-      ?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan</th></tr>'+
+      ?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan / Hapus</th></tr>'+
       filtered.map(r=>{
         let actions='';
 
@@ -783,6 +784,8 @@ const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
           actions='<button onclick="reviewSickLeave('+r.id+',\'approved\')">Ubah jadi disetujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'pending\')">Kembalikan ke menunggu</button>';
         }
 
+        actions+=' <button class="secondary" onclick="deleteSickLeave('+r.id+')">Hapus</button>';
+
         return '<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+actions+'</td></tr>';
       }).join('')+'</table></div>'
       :'Tidak ada pengajuan yang sesuai dengan filter.';
@@ -790,6 +793,7 @@ const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
     $('sickAdminList').textContent=e.message;
   }
 }
+
 
 function resetSickLeaveFilters(){
   $('sickFilterMonth').value='';
@@ -805,22 +809,13 @@ async function viewSickLeaveFile(id){
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(e){alert(e.message)}
 }
-async function reviewSickLeave(id,status){
-  const labels={
-    approved:'menyetujui',
-    rejected:'menolak',
-    pending:'membatalkan keputusan dan mengembalikan ke status menunggu'
-  };
 
-  const label=labels[status];
-  if(!confirm('Yakin '+label+' pengajuan izin sakit ini?'))return;
-
-  const note=status==='pending'?'':(prompt('Catatan admin (opsional):')||'');
+async function deleteSickLeave(id){
+  if(!confirm('Yakin ingin menghapus pengajuan izin sakit ini? Data pengajuan dan lampiran surat dokter akan dihapus permanen.')) return;
 
   try{
     const d=await api('/api/admin/sick-leaves/'+encodeURIComponent(id),{
-      method:'PATCH',
-      body:JSON.stringify({status,adminNote:note})
+      method:'DELETE'
     });
 
     alert(d.message);
