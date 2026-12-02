@@ -327,7 +327,52 @@ app.patch('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
     message: status === 'approved' ? 'Izin sakit disetujui.' : 'Izin sakit ditolak.'
   });
 });
+app.delete('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
 
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      error: 'ID pengajuan tidak valid.'
+    });
+  }
+
+  try {
+    const row = db.prepare(
+      'SELECT id, stored_name FROM sick_leaves WHERE id=?'
+    ).get(id);
+
+    if (!row) {
+      return res.status(404).json({
+        error: 'Pengajuan izin sakit tidak ditemukan.'
+      });
+    }
+
+    db.prepare(
+      'DELETE FROM sick_leaves WHERE id=?'
+    ).run(id);
+
+    if (row.stored_name) {
+      try {
+        fs.unlinkSync(
+          path.join(sickLeaveDir, path.basename(row.stored_name))
+        );
+      } catch (e) {
+        if (e.code !== 'ENOENT') {
+          console.error('Gagal menghapus lampiran:', e);
+        }
+      }
+    }
+
+    res.json({
+      message: 'Pengajuan izin sakit berhasil dihapus.'
+    });
+  } catch (e) {
+    console.error('Gagal menghapus pengajuan izin sakit:', e);
+    res.status(500).json({
+      error: 'Gagal menghapus pengajuan izin sakit.'
+    });
+  }
+});
 app.get('/api/admin/sick-leaves/:id/file', auth('admin'), (req, res) => {
   const id = Number(req.params.id);
   const row = db.prepare('SELECT file_name,stored_name,mime_type FROM sick_leaves WHERE id=?').get(id);
