@@ -605,7 +605,17 @@ app.post('/api/admin/wfh-assignments', auth('admin'), (req, res) => {
   ).get(date)) {
     return res.status(400).json({ error: 'Tanggal tersebut sudah ditetapkan sebagai hari libur.' });
   }
+const weekday = new Date(`${date}T12:00:00+07:00`).getDay();
 
+const workday = db.prepare(`
+  SELECT enabled FROM workday_settings WHERE weekday=?
+`).get(weekday);
+
+if (!workday || !workday.enabled) {
+  return res.status(400).json({
+    error: 'Tanggal tersebut bukan hari kerja yang diaktifkan admin.'
+  });
+}
   db.prepare(`
     INSERT OR IGNORE INTO wfh_assignments (assignment_date, student_id)
     VALUES (?, ?)
@@ -681,7 +691,38 @@ app.post('/api/attendance', auth('student'), (req, res) => {
 
   const now = new Date();
   const local = localDateTime(now);
-  if (!isWorkday(local.date)) return res.status(403).json({ error: 'Presensi reguler hanya berlaku Senin sampai Jumat.' });
+    const weekday = new Date(`${local.date}T12:00:00+07:00`).getDay();
+
+  const workdaySetting = db.prepare(`
+    SELECT enabled FROM workday_settings WHERE weekday=?
+  `).get(weekday);
+
+  if (!workdaySetting || !workdaySetting.enabled) {
+    return res.status(403).json({
+      error: 'Hari ini tidak diaktifkan sebagai hari kerja oleh admin.'
+    });
+  }
+
+  const holiday = db.prepare(`
+    SELECT holiday_date FROM holidays WHERE holiday_date=?
+  `).get(local.date);
+
+  if (holiday) {
+    return res.status(403).json({
+      error: 'Hari ini ditetapkan sebagai hari libur.'
+    });
+  }
+
+  const wfhAssignment = db.prepare(`
+    SELECT id FROM wfh_assignments
+    WHERE student_id=? AND assignment_date=?
+  `).get(req.user.id, local.date);
+
+  if (wfhAssignment) {
+    return res.status(403).json({
+      error: 'Anda mendapat jadwal WFH hari ini. Gunakan menu Presensi WFH.'
+    });
+  }
   if (type === 'masuk' && local.hourMinute < earliestCheckin) {
     return res.status(403).json({ error: `Presensi masuk dibuka mulai pukul ${earliestCheckin} WIB.` });
   }
