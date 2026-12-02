@@ -69,6 +69,32 @@ CREATE TABLE IF NOT EXISTS sick_leaves (
   reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_sick_leaves_student_dates ON sick_leaves(student_id, start_date, end_date);
+CREATE TABLE IF NOT EXISTS workday_settings (
+  weekday INTEGER PRIMARY KEY CHECK(weekday BETWEEN 0 AND 6),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS attendance_holidays (
+  holiday_date TEXT PRIMARY KEY,
+  description TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wfh_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  work_date TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(student_id, work_date)
+);
+
+INSERT OR IGNORE INTO workday_settings (weekday, enabled) VALUES
+(0, 0),
+(1, 1),
+(2, 1),
+(3, 1),
+(4, 1),
+(5, 1),
+(6, 0);
 `);
 
 const points = [
