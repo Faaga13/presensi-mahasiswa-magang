@@ -1,75 +1,368 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presensi Mahasiswa Magang | Badan Penghubung Provinsi Jawa Tengah</title>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172536;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}.top{background:#123c63;color:#fff;padding:24px max(20px,calc((100% - 1080px)/2))}.top small{opacity:.8;letter-spacing:.08em}.top h1{font-size:clamp(22px,4vw,32px);margin:8px 0}.wrap{max-width:1080px;margin:24px auto;padding:0 18px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 4px 16px #1c35500b}.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e8eef5;color:#18344f}.tabs button.active{background:#123c63;color:white}button{border:0;border-radius:10px;padding:11px 15px;background:#1769aa;color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#18344f}button:disabled{opacity:.5;cursor:not-allowed}input,select{width:100%;padding:12px;border:1px solid #ccd6e1;border-radius:9px;margin:6px 0 14px;font:inherit}label{font-size:13px;font-weight:650}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.stat{background:#f1f6fb;border-radius:12px;padding:14px}.stat b{font-size:25px;display:block}.muted{color:#657589;font-size:13px}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#eff6ff;color:#164b78;margin:10px 0}.error{background:#fff0f0;color:#9d2626}.success{background:#edfaef;color:#17632b}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7edf3}th{color:#526579}#attendanceMap{height:460px!important;border-radius:14px;overflow:hidden;background:#e9eef2}
-.map-pin{width:30px;height:42px;position:relative}
-.map-pin:before{content:'';position:absolute;left:3px;top:1px;width:24px;height:24px;background:#e53935;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0004}
-.map-pin:after{content:'';position:absolute;left:12px;top:10px;width:8px;height:8px;border-radius:50%;background:#fff}
-.student-dot{width:22px;height:22px;border-radius:50%;background:#1769d2;border:4px solid white;box-shadow:0 1px 7px #0006}
-.map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;color:#526579;font-size:12px}
-.map-legend span{display:flex;align-items:center;gap:6px}
-.legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block}
-#qr{max-width:260px;width:100%;display:block;margin:12px auto}#scanVideo{width:100%;max-width:420px;border-radius:12px;background:#111}.pill{display:inline-block;padding:4px 8px;background:#eaf4ff;border-radius:20px;font-size:12px}.foot{text-align:center;color:#718096;font-size:12px;padding:20px}
 
-.report-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.report-toolbar>div{flex:1;min-width:180px}.report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.report-stat{background:#f2f6fb;border:1px solid #e3ebf3;border-radius:12px;padding:14px}.report-stat span{display:block;color:#657589;font-size:12px}.report-stat strong{display:block;font-size:24px;margin-top:4px;color:#173c5c}.report-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5ebf1;border-radius:12px;margin:12px 0 20px}.report-table{min-width:760px;width:100%;font-size:13px}.report-table th{background:#f3f6fa;white-space:nowrap}.report-table td,.report-table th{padding:11px 12px}.report-table tr:hover td{background:#fafcff}.status-pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:650;white-space:nowrap}.status-good{background:#e8f7ed;color:#17633b}.status-warn{background:#fff4df;color:#8a5700}.status-bad{background:#ffeded;color:#a22b2b}.report-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}.report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-note{background:#f7f9fc;border-left:3px solid #7b9bb8;padding:10px 12px;border-radius:6px;color:#596b7e;font-size:12px}.report-search{max-width:320px}@media(max-width:600px){.report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.report-stat strong{font-size:21px}}@media print{body{background:#fff!important}.top,.tabs,#studentLogin,#adminLogin,.report-toolbar button,.report-actions,.foot{display:none!important}.wrap{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:0;padding:0}.report-table-wrap{overflow:visible;border:0}.report-table{min-width:0;font-size:9px}.report-table td,.report-table th{padding:5px}.report-section-title{break-after:avoid}.report-stats{grid-template-columns:repeat(5,1fr)}#attendanceMap,.card:not(:has(#summary)){display:none!important}}
+:root {
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #1e293b;
+  background: #f4f7fb;
+  --navy: #12365a;
+  --navy-dark: #0b2743;
+  --blue: #1d5f96;
+  --blue-light: #eaf2fa;
+  --border: #dce5ef;
+  --muted: #64748b;
+}
 
-/* Perbaikan tampilan layar HP */
-@media screen and (max-width: 768px) {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
+* {
+  box-sizing: border-box;
+}
 
-  html,
-  body {
-    max-width: 100%;
-    overflow-x: hidden;
-  }
+body {
+  margin: 0;
+  background: #f4f7fb;
+  color: #1e293b;
+  line-height: 1.55;
+}
 
-  img,
-  canvas,
-  iframe {
-    max-width: 100%;
-  }
+.top {
+  background: linear-gradient(120deg, #0b2743, #174b75);
+  color: #fff;
+  padding: 28px max(20px, calc((100% - 1080px) / 2));
+  box-shadow: 0 4px 16px #0b27431c;
+}
 
-  input,
-  select,
-  textarea,
-  button {
-    max-width: 100%;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
+.top small {
+  opacity: .85;
+  letter-spacing: .1em;
+  font-size: 11px;
+  font-weight: 700;
+}
 
-  table {
+.top h1 {
+  font-size: clamp(22px, 4vw, 32px);
+  margin: 8px 0;
+  line-height: 1.3;
+  font-weight: 750;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 28px auto;
+  padding: 0 18px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 5px 20px #1736530a;
+}
+
+.card h2,
+.card h3 {
+  color: var(--navy);
+  margin-top: 0;
+}
+
+.tabs,
+.actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.tabs {
+  margin-bottom: 18px;
+}
+
+.tabs button {
+  background: #eaf0f6;
+  color: #29445e;
+  border: 1px solid transparent;
+}
+
+.tabs button.active {
+  background: var(--navy);
+  color: white;
+  box-shadow: 0 3px 8px #12365a30;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 16px;
+  background: var(--blue);
+  color: white;
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .18s, transform .18s, box-shadow .18s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--navy-dark);
+  box-shadow: 0 3px 9px #12365a24;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button.secondary {
+  background: #eaf0f6;
+  color: #29445e;
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #dce7f1;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #cbd7e3;
+  border-radius: 10px;
+  margin: 6px 0 14px;
+  font: inherit;
+  color: #1e293b;
+  background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #3978ad;
+  box-shadow: 0 0 0 3px #3978ad20;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #344b63;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.stat {
+  background: linear-gradient(145deg, #f4f8fc, #eaf2fa);
+  border: 1px solid #e0eaf3;
+  border-radius: 14px;
+  padding: 17px;
+}
+
+.stat b {
+  font-size: 27px;
+  display: block;
+  color: var(--navy);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.notice {
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: #edf5fd;
+  color: #164b78;
+  border: 1px solid #d8e9f8;
+  margin: 12px 0;
+}
+
+.error {
+  background: #fff0f0;
+  color: #9d2626;
+  border-color: #f5d1d1;
+}
+
+.success {
+  background: #edfaef;
+  color: #17632b;
+  border-color: #d1efd7;
+}
+
+table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
+  background: #fff;
 }
+
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #e7edf3;
+  vertical-align: middle;
+}
+
+th {
+  color: #344b63;
+  background: #f3f7fb;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: #f8fbfe;
+}
+
+#attendanceMap {
+  height: 460px !important;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e9eef2;
+  border: 1px solid var(--border);
+}
+
+.map-pin {
+  width: 30px;
+  height: 42px;
+  position: relative;
+}
+
+.map-pin:before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  width: 24px;
+  height: 24px;
+  background: #e53935;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 8px #0004;
+}
+
+.map-pin:after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.student-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1769d2;
+  border: 4px solid white;
+  box-shadow: 0 1px 7px #0006;
+}
+
+.map-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  color: #526579;
+  font-size: 12px;
+}
+
+.map-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+#qr {
+  max-width: 260px;
+  width: 100%;
+  display: block;
+  margin: 12px auto;
+}
+
+#scanVideo {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 12px;
+  background: #111;
+}
+
+.pill {
+  display: inline-block;
+  padding: 5px 10px;
+  background: #eaf2fa;
+  color: #174b75;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.foot {
+  text-align: center;
+  color: #718096;
+  font-size: 12px;
+  padding: 24px 18px;
+}
+
+@media (max-width: 600px) {
+  .top {
+    padding: 22px 18px;
+  }
+
+  .wrap {
+    margin: 18px auto;
+    padding: 0 12px;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 13px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tabs button,
+  .actions button {
+    flex: 1 1 auto;
+  }
+
+  table {
+    font-size: 12px;
+  }
 
   th,
   td {
-    overflow-wrap: anywhere;
+    padding: 9px 8px;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  p,
-  label,
-  a {
-    overflow-wrap: anywhere;
-  }
-
-  .container,
-  .content,
-  .card,
-  .panel,
-  main {
-    max-width: 100%;
-    min-width: 0;
+  #attendanceMap {
+    height: 350px !important;
   }
 }
 
