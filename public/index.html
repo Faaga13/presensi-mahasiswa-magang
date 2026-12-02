@@ -1084,6 +1084,47 @@ table button {
   }
 }
 
+
+.schedule-date-grid{display:grid;grid-template-columns:repeat(7,minmax(36px,1fr));gap:6px;max-width:520px;margin:10px 0}
+.schedule-date-head{text-align:center;font-size:12px;font-weight:700;color:var(--muted,#64748b);padding:6px 0}
+.schedule-date-cell{min-height:38px;border:1px solid #d6deea;border-radius:8px;background:#fff;color:#24364b;cursor:pointer}
+.schedule-date-cell.selected{background:#1d5f91;color:#fff;border-color:#1d5f91;font-weight:700}
+.schedule-date-cell:focus{outline:2px solid #70a9d2;outline-offset:2px}
+
+.history-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}.history-summary>div{background:#f1f6fb;border:1px solid #dce7f1;border-radius:12px;padding:12px}.history-summary strong{display:block;font-size:22px;color:#174d75}.history-summary span{font-size:12px;color:#607286}.history-table-wrap{overflow:auto;border:1px solid #e1e8f0;border-radius:12px}.history-table{width:100%;border-collapse:collapse;white-space:nowrap}.history-table th{background:#f3f7fb;color:#42566b;font-size:12px}.history-table th,.history-table td{padding:11px 12px;border-bottom:1px solid #e8edf3;text-align:left}.history-type,.history-status{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700}.history-type.wfo{background:#e7f0fb;color:#225b91}.history-type.wfh{background:#e8f6ef;color:#21734a}.history-status.done{background:#e8f6ef;color:#21734a}.history-status.ongoing{background:#fff3d9;color:#8a5b00}.history-status.pending{background:#eef1f5;color:#586779}.history-status.late{background:#fde9e7;color:#a53228}.history-empty{padding:20px;text-align:center;background:#f7f9fc;border-radius:12px;color:#607286}
+.schedule-student-choice{display:flex!important;align-items:center;gap:10px;padding:9px 10px!important;border-bottom:1px solid #edf1f5;cursor:pointer;line-height:1.35}.schedule-student-choice:last-child{border-bottom:0}.schedule-student-choice input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;margin:0 2px 0 0!important;padding:0!important;accent-color:#1769a6;flex:0 0 18px;vertical-align:middle;cursor:pointer}.schedule-student-choice span{display:inline-block;min-width:0}
+.schedule-date-grid{grid-template-columns:repeat(7,minmax(36px,1fr));gap:7px}.schedule-date-cell{width:100%;height:40px;min-height:40px;padding:0;display:flex;align-items:center;justify-content:center;font:inherit;font-weight:600}
+@media(max-width:600px){.history-summary{gap:6px}.history-summary>div{padding:9px}.history-summary strong{font-size:19px}.history-summary span{font-size:10px}.history-table th,.history-table td{padding:9px}}
+
+/* Admin category dashboard */
+.admin-category-home{margin-top:18px}
+.admin-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.admin-category-tile{appearance:none;text-align:left;display:flex;align-items:flex-start;gap:14px;min-height:124px;padding:20px;border:1px solid #e1e8f0;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbff);color:#18314f;box-shadow:0 5px 18px rgba(16,43,78,.055);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.admin-category-tile:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(16,43,78,.11);border-color:#b8cce2}
+.admin-category-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;font-size:23px;background:#eaf2fb;color:#1d568b}
+.admin-category-tile strong{display:block;font-size:15px;margin:2px 0 5px;color:#102b4e}
+.admin-category-tile small{display:block;color:#718096;font-size:12px;line-height:1.5;font-weight:500}
+.admin-category-toolbar{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.admin-category-toolbar h2{margin:0}
+.admin-category-toolbar .secondary{white-space:nowrap}
+.admin-feature-card{display:none}
+.admin-feature-card.active{display:block}
+@media(max-width:600px){.admin-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.admin-category-tile{padding:14px;min-height:132px;display:block}.admin-category-icon{margin-bottom:10px}.admin-category-toolbar{align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Student portal dashboard */
+.student-dashboard{display:grid;gap:18px;margin-bottom:18px}
+.student-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.student-clock{display:flex;gap:14px;align-items:center;background:#eef4ff;border:1px solid #dce8ff;padding:10px 15px;border-radius:14px;font-weight:700;color:#183b70}
+.student-overview-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:14px}
+.student-today-card{border:0;color:white;background:linear-gradient(125deg,#2878e8,#7558e8);border-radius:20px;padding:22px;box-shadow:0 12px 28px rgba(48,91,190,.18)}
+.student-today-card h3{font-size:20px;margin:5px 0 14px;color:white}.student-today-card p{margin:7px 0;color:#f1f5ff}.student-today-card .schedule-type{display:inline-block;padding:7px 13px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.25);border-radius:999px;font-weight:800}
+.student-status-card{border:1px solid #dce9e6;border-radius:20px;padding:20px;background:linear-gradient(135deg,#f0fff8,#edf6ff)}
+.student-status-main{display:grid;grid-template-columns:1fr 1fr;gap:12px}.student-status-cell{background:rgba(255,255,255,.82);border:1px solid #e1eee9;border-radius:14px;padding:13px}.student-status-cell small{display:block;color:#65758b}.student-status-cell strong{display:block;font-size:22px;color:#163653;margin:5px 0}.student-countdown{margin-top:13px;padding:13px;border-radius:14px;background:#e2f7eb;color:#176b45}.student-countdown strong{display:block;font-size:24px}.student-progress{height:8px;border-radius:99px;background:#d7e7df;overflow:hidden;margin-top:9px}.student-progress>span{display:block;height:100%;background:#20a36b;border-radius:99px;width:0}
+.student-menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.student-menu-tile{border:1px solid #e2eaf4;background:linear-gradient(145deg,#fff,#f6f9ff);border-radius:16px;padding:16px;text-align:left;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:88px;color:#193552;box-shadow:0 5px 15px rgba(24,55,91,.045)}.student-menu-tile:hover{transform:translateY(-2px);border-color:#aac5e8}.student-menu-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;background:#e7f0ff;font-size:21px}.student-menu-tile strong{display:block;font-size:14px}.student-menu-tile small{display:block;color:#748398;font-size:11px;margin-top:4px}.student-section-toolbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}.student-section-toolbar h2{margin:0}.student-feature-card{display:none}.student-feature-card.active{display:block}.student-recent{border:1px solid #e3eaf3;border-radius:16px;padding:16px;background:white}.student-recent-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf1f5}.student-recent-row:last-child{border-bottom:0}
+@media(max-width:800px){.student-overview-grid{grid-template-columns:1fr}.student-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.student-menu-tile{display:block;padding:12px;min-height:112px}.student-menu-icon{margin-bottom:8px}.student-status-main{grid-template-columns:1fr 1fr}.student-status-cell strong{font-size:19px}.student-clock{width:100%;justify-content:space-between}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1095,7 +1136,7 @@ table button {
 
 <main class="wrap">
 
-<div class="card">
+<div class="card" id="portalTabsCard">
   <div class="tabs">
     <button id="tabStudent" class="active" onclick="showMode('student')">
       <span>◉</span> Portal Mahasiswa
@@ -1135,8 +1176,35 @@ table button {
   <button class="secondary" onclick="logout()">Keluar</button>
 </div>
 
+<div class="student-dashboard" id="studentDashboardHome">
+  <div class="student-topline">
+    <div><div class="muted">PORTAL MAHASISWA</div><h2 style="margin:4px 0">Halo, <span id="studentGreetingName">Mahasiswa</span> 👋</h2><div class="muted">Pantau jadwal dan presensi magang Anda.</div></div>
+    <div class="student-clock"><span id="studentTodayDate">Memuat tanggal…</span><span id="studentLiveClock">--:--:-- WIB</span></div>
+  </div>
+  <div class="student-overview-grid">
+    <div class="student-today-card"><div style="opacity:.85;font-size:12px;font-weight:700">JADWAL HARI INI</div><h3 id="todayScheduleDate">Memuat jadwal…</h3><span class="schedule-type" id="todayScheduleType">Memeriksa…</span><p id="todayWorkHours">Jam kerja akan ditampilkan di sini.</p><p id="todayFlexInfo">Istirahat/flexi time akan ditampilkan di sini.</p></div>
+    <div class="student-status-card"><div style="font-weight:800;color:#173c56;margin-bottom:12px">STATUS PRESENSI HARI INI</div><div class="student-status-main"><div class="student-status-cell"><small>Presensi Masuk</small><strong id="todayCheckin">Belum absen</strong><small id="todayCheckinDate">Menunggu presensi masuk</small></div><div class="student-status-cell"><small>Presensi Pulang</small><strong id="todayCheckout">Belum absen</strong><small id="todayCheckoutDate">Menunggu presensi pulang</small></div></div><div class="student-countdown"><small>Estimasi menuju waktu pulang</small><strong id="checkoutCountdown">Menunggu presensi masuk</strong><span id="checkoutTargetText">Target pulang akan muncul setelah presensi masuk.</span><div class="student-progress"><span id="checkoutProgress"></span></div></div></div>
+  </div>
+  <div><h3 style="margin:0 0 12px">Menu Layanan</h3><div class="student-menu-grid">
+    <button class="student-menu-tile" onclick="openStudentCategory('attendance')"><span class="student-menu-icon">📷</span><span><strong>Presensi</strong><small>Scan QR dan presensi WFH</small></span></button>
+    <button class="student-menu-tile" onclick="openStudentCategory('history')"><span class="student-menu-icon" style="background:#e8f7ef">🕘</span><span><strong>Riwayat Presensi</strong><small>Lihat catatan kehadiran</small></span></button>
+    <button class="student-menu-tile" onclick="openStudentCategory('schedule')"><span class="student-menu-icon" style="background:#f0eaff">📅</span><span><strong>Jadwal Magang</strong><small>Lihat jadwal WFO, WFH, OFF, DL</small></span></button>
+    <button class="student-menu-tile" onclick="openStudentCategory('leave')"><span class="student-menu-icon" style="background:#fff0e5">📝</span><span><strong>Izin & Cuti</strong><small>Ajukan CT dan CS</small></span></button>
+    <button class="student-menu-tile" onclick="openStudentCategory('dinasluar')"><span class="student-menu-icon" style="background:#e8f2ff">🚗</span><span><strong>Dinas Luar (DL)</strong><small>Ajukan dan pantau dinas luar</small></span></button>
+  </div></div>
+  <div class="student-recent"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Riwayat Presensi Terbaru</strong><button class="secondary" onclick="openStudentCategory('history')">Lihat semua →</button></div><div id="studentRecentHistory" class="muted" style="margin-top:8px">Memuat riwayat…</div></div>
+</div>
+<div class="student-section-toolbar hidden" id="studentCategoryToolbar"><button class="secondary" onclick="showStudentHome()">← Beranda</button><h2 id="studentCategoryTitle">Menu</h2></div>
 
-<div class="card location-card">
+<div class="card student-feature-card" data-student-category="history">
+  <div class="section-heading"><div class="section-icon">📋</div><div><div class="muted">CATATAN KEHADIRAN</div><h2>Riwayat Presensi</h2></div></div>
+  <div id="history" class="muted">Memuat riwayat…</div>
+</div>
+
+
+<div class="card student-feature-card" data-student-category="schedule"><h2>📅 Jadwal Magang Saya</h2><p class="muted">Jadwal individual yang ditetapkan admin.</p><div id="studentScheduleList" class="notice">Memuat jadwal magang…</div></div>
+
+<div class="card location-card student-feature-card" data-student-category="attendance">
   <div class="section-heading">
     <div class="section-icon">📍</div>
     <div>
@@ -1168,7 +1236,7 @@ table button {
 </div>
 
 
-<div class="card hidden" id="studentWfhCard">
+<div class="card hidden student-feature-card" data-student-category="attendance" id="studentWfhCard">
   <div class="section-heading">
     <div class="section-icon">🏠</div>
     <div>
@@ -1198,7 +1266,7 @@ table button {
   <div id="studentWfhMsg"></div>
 </div>
 
-<div class="card attendance-card">
+<div class="card attendance-card student-feature-card" data-student-category="attendance">
   <div class="section-heading">
     <div class="section-icon">🕒</div>
     <div>
@@ -1235,32 +1303,32 @@ table button {
 </div>
 
 
-<div class="card sick-leave-card" id="studentSickLeaveCard">
+<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentSickLeaveCard">
   <div class="section-heading">
     <div class="section-icon">🏥</div>
     <div>
       <div class="muted">LAYANAN MAHASISWA</div>
-      <h2>Pengajuan Izin Sakit</h2>
+      <h2>Pengajuan Cuti Sakit (CS)</h2>
     </div>
   </div>
 
   <p class="muted">
-    Lengkapi formulir berikut untuk mengajukan izin sakit. Lampirkan surat dokter sebagai bukti pendukung.
+    Cuti Sakit (CS) digunakan ketika mahasiswa sakit dan wajib melampirkan surat dokter. Setelah disetujui admin, tanggalnya tercatat sebagai CS pada kalender jadwal.
   </p>
 
   <div class="sick-form">
     <div>
-      <label for="sickStart">Tanggal mulai izin</label>
+      <label for="sickStart">Tanggal mulai cuti sakit</label>
       <input type="date" id="sickStart">
     </div>
 
     <div>
-      <label for="sickEnd">Tanggal selesai izin</label>
+      <label for="sickEnd">Tanggal selesai cuti sakit</label>
       <input type="date" id="sickEnd">
     </div>
   </div>
 
-  <label for="sickReason">Alasan sakit</label>
+  <label for="sickReason">Alasan cuti sakit</label>
   <textarea id="sickReason" maxlength="1000" rows="3" placeholder="Tuliskan alasan sakit secara singkat"></textarea>
 
   <div class="sick-upload">
@@ -1271,7 +1339,7 @@ table button {
   </div>
 
   <div class="sick-form-actions">
-    <button id="sickSubmitBtn" onclick="submitSickLeave()">Kirim Pengajuan Izin Sakit</button>
+    <button id="sickSubmitBtn" onclick="submitSickLeave()">Kirim Pengajuan Cuti Sakit</button>
     <button id="sickCancelEditBtn" class="secondary hidden" onclick="cancelSickLeaveEdit()">Batal Edit</button>
   </div>
 
@@ -1284,16 +1352,24 @@ table button {
   </div>
 </div>
 
-<div class="card">
-  <div class="section-heading">
-    <div class="section-icon">📋</div>
-    <div>
-      <div class="muted">CATATAN KEHADIRAN</div>
-      <h2>Riwayat Presensi</h2>
-    </div>
-  </div>
-  <div id="history" class="muted">Memuat riwayat…</div>
+<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentAnnualLeaveCard">
+  <div class="section-heading"><div class="section-icon">🌿</div><div><div class="muted">LAYANAN MAHASISWA</div><h2>Pengajuan Cuti Tahunan (CT)</h2></div></div>
+  <p class="muted">Ajukan cuti tahunan dengan tanggal dan alasan yang jelas. Bukti pengajuan wajib dilampirkan. Setelah disetujui admin, tanggal akan tercatat sebagai CT pada kalender jadwal.</p>
+  <div class="sick-form"><div><label for="annualStart">Tanggal mulai cuti</label><input type="date" id="annualStart"></div><div><label for="annualEnd">Tanggal selesai cuti</label><input type="date" id="annualEnd"></div></div>
+  <label for="annualReason">Alasan cuti tahunan</label><textarea id="annualReason" maxlength="1000" rows="3" placeholder="Tuliskan alasan pengajuan cuti"></textarea>
+  <div class="sick-upload"><label for="annualFile">Bukti pengajuan cuti tahunan</label><p class="muted">Wajib JPG, PNG, atau PDF; maksimal 5 MB. Lampiran hanya dapat dilihat admin.</p><input type="file" id="annualFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"></div>
+  <div class="sick-form-actions"><button onclick="submitAnnualLeave()">Kirim Pengajuan CT</button></div><div id="annualLeaveMsg"></div>
+  <div class="sick-history"><h3>Riwayat Cuti Tahunan</h3><div id="annualLeaveHistory" class="muted">Memuat riwayat…</div></div>
 </div>
+<div class="card sick-leave-card student-feature-card" data-student-category="dinasluar" id="studentDLCard">
+ <div class="section-heading"><div class="section-icon">🚗</div><div><div class="muted">LAYANAN MAHASISWA</div><h2>Pengajuan Dinas Luar (DL)</h2></div></div>
+ <p class="muted">Ajukan dinas luar terlebih dahulu. Setelah disetujui admin, tanggal pengajuan akan tercatat sebagai DL pada kalender jadwal.</p>
+ <div class="sick-form"><div><label for="dlStart">Tanggal mulai</label><input type="date" id="dlStart"></div><div><label for="dlEnd">Tanggal selesai</label><input type="date" id="dlEnd"></div></div>
+ <label for="dlReason">Tujuan dan alasan dinas luar</label><textarea id="dlReason" maxlength="1000" rows="3" placeholder="Jelaskan tujuan kegiatan dinas luar"></textarea>
+ <div class="sick-form-actions"><button onclick="submitDLRequest()">Kirim Pengajuan DL</button></div><div id="dlStudentMsg"></div>
+ <div class="sick-history"><h3>Riwayat Pengajuan Dinas Luar</h3><div id="dlStudentHistory" class="muted">Memuat riwayat…</div></div>
+</div>
+
 </section>
 
 
@@ -1326,45 +1402,60 @@ table button {
 
   <div class="admin-stats-heading">Ringkasan Kehadiran</div>
   <div class="grid" id="stats"></div>
-  
-<div class="card" id="adminScheduleCard">
+</div>
+
+<div class="card admin-category-home" id="adminCategoryHome">
+  <h2>Menu Pengelolaan</h2>
+  <p class="muted">Pilih kategori untuk membuka fitur yang dibutuhkan.</p>
+  <div class="admin-category-grid">
+    <button class="admin-category-tile" onclick="openAdminCategory('schedule')"><span class="admin-category-icon">📅</span><span><strong>Jadwal Magang</strong><small>Kalender individual WFO, WFH, OFF, dan DL serta pengaturan massal.</small></span></button>
+    <button class="admin-category-tile" onclick="openAdminCategory('students')"><span class="admin-category-icon" style="background:#eaf7f1;color:#16865a">🎓</span><span><strong>Data Mahasiswa</strong><small>Tambah, edit, ubah password, status, dan kelola presensi.</small></span></button>
+    <button class="admin-category-tile" onclick="openAdminCategory('attendance')"><span class="admin-category-icon" style="background:#fff3e8;color:#c87522">📊</span><span><strong>Presensi & Laporan</strong><small>QR presensi, rekap bulanan, dan ekspor data.</small></span></button>
+    <button class="admin-category-tile" onclick="openAdminCategory('leave')"><span class="admin-category-icon" style="background:#f3edff;color:#8051c8">🏥</span><span><strong>Izin & Cuti</strong><small>Periksa dan proses pengajuan izin mahasiswa.</small></span></button>
+    <button class="admin-category-tile" onclick="openAdminCategory('locations')"><span class="admin-category-icon" style="background:#e8f7fa;color:#16849a">📍</span><span><strong>Lokasi Presensi</strong><small>Lihat peta dan catatan lokasi saat presensi.</small></span></button>
+  </div>
+</div>
+
+<div class="admin-category-toolbar hidden" id="adminCategoryToolbar">
+  <button class="secondary" onclick="showAdminHome()">← Menu Utama</button>
+  <h2 id="adminCategoryTitle">Menu</h2>
+</div>
+
+<div class="card admin-feature-card" data-admin-category="schedule" id="adminScheduleCard">
   <h2>📅 Pengaturan Jadwal Magang</h2>
   <p>Atur hari kerja, hari libur, dan penugasan WFH mahasiswa.</p>
 
-  <h3>Hari Kerja</h3>
-  <div id="scheduleDaysAdmin">Memuat pengaturan hari kerja...</div>
+  <h3>Kalender Jadwal Individual</h3>
+  <p class="muted">Pilih bulan untuk melihat jadwal setiap mahasiswa. Jadwal dapat diterapkan sekaligus ke beberapa mahasiswa dan tanggal bebas.</p>
+  <div class="report-toolbar">
+    <div><label for="scheduleMonth">Bulan jadwal</label><input type="month" id="scheduleMonth"></div>
+    <div><label for="scheduleSearch">Cari mahasiswa</label><input id="scheduleSearch" placeholder="Nama atau NIM" oninput="renderScheduleCalendar()"></div>
+    <button class="secondary" onclick="loadStudentScheduleCalendar()">Tampilkan</button>
+  </div>
+  <div id="studentScheduleCalendar" style="overflow-x:auto">Pilih bulan untuk melihat kalender.</div>
 
-  <hr>
-
-  <h3>Hari Libur</h3>
-  <label for="newHolidayDate">Tanggal libur</label>
-  <input type="date" id="newHolidayDate">
-
-  <label for="newHolidayName">Keterangan libur</label>
-  <input id="newHolidayName" maxlength="120" placeholder="Contoh: Libur nasional">
-
-  <button onclick="addScheduleHoliday()">Tambah Hari Libur</button>
-  <div id="scheduleHolidaysAdmin"></div>
-
-  <hr>
-
-  <h3>Penugasan WFH</h3>
-  <label for="wfhDate">Tanggal WFH</label>
-  <input type="date" id="wfhDate">
-
-  <label for="wfhStudent">Mahasiswa</label>
-  <select id="wfhStudent">
-    <option value="">Pilih mahasiswa</option>
-  </select>
-
-  <button onclick="assignWFH()">Tetapkan WFH</button>
-  <div id="wfhAssignmentsAdmin"></div>
-</div>
+  <h3>Atur Jadwal Massal</h3>
+  <p class="muted">Pilih mahasiswa dan tanggal yang tidak harus berurutan, lalu tentukan jenis jadwal.</p>
+  <label for="scheduleStudentSearch">Cari mahasiswa</label>
+  <input id="scheduleStudentSearch" placeholder="Cari nama atau NIM" oninput="renderScheduleStudentChoices()">
+  <div id="scheduleStudentChoices" style="max-height:180px;overflow:auto;border:1px solid #dbe3eb;border-radius:10px;padding:10px"></div>
+  <label>Pilih beberapa tanggal langsung pada kalender</label>
+  <div class="report-toolbar">
+    <button type="button" class="secondary" onclick="changeSchedulePickMonth(-1)">‹</button>
+    <strong id="schedulePickMonthLabel"></strong>
+    <button type="button" class="secondary" onclick="changeSchedulePickMonth(1)">›</button>
+    <button type="button" class="secondary" onclick="clearScheduleDates()">Hapus pilihan tanggal</button>
+  </div>
+  <div id="scheduleDatePickerGrid" class="schedule-date-grid"></div>
+  <div id="scheduleDateChoices" class="notice">Belum ada tanggal dipilih.</div>
+  <label for="bulkScheduleType">Jenis jadwal</label>
+  <select id="bulkScheduleType"><option value="WFO">WFO – Kantor</option><option value="WFH">WFH – Rumah</option><option value="OFF">OFF – Libur</option><option value="DL">DL – Dinas Luar</option></select>
+  <button onclick="saveBulkStudentSchedule()">Simpan Jadwal Terpilih</button>
+  <div id="bulkScheduleMessage"></div>
 
 </div>
 
-
-<div class="card admin-map-card">
+<div class="card admin-map-card admin-feature-card" data-admin-category="locations">
   <div class="section-heading">
     <div class="section-icon">🗺️</div>
     <div>
@@ -1391,9 +1482,9 @@ table button {
 
   <div id="locationTable"></div>
 </div>
-<div class="card qr-admin-card">   <div class="section-heading">     <div class="section-icon">▦</div>     <div>       <div class="muted">FASILITAS PRESENSI DIGITAL</div>       <h2>QR Code Presensi</h2>     </div>   </div>    <p class="muted">     Tampilkan QR Code ini agar mahasiswa dapat melakukan presensi masuk dan pulang. QR Code berlaku singkat dan diperbarui otomatis.   </p>    <div class="qr-display">     <img id="qr" alt="QR presensi">     <div id="qrTimer" class="muted">Menunggu QR Code...</div>   </div>    <button onclick="loadQR()">↻ Perbarui QR Sekarang</button> </div>
+<div class="card qr-admin-card admin-feature-card" data-admin-category="attendance">   <div class="section-heading">     <div class="section-icon">▦</div>     <div>       <div class="muted">FASILITAS PRESENSI DIGITAL</div>       <h2>QR Code Presensi</h2>     </div>   </div>    <p class="muted">     Tampilkan QR Code ini agar mahasiswa dapat melakukan presensi masuk dan pulang. QR Code berlaku singkat dan diperbarui otomatis.   </p>    <div class="qr-display">     <img id="qr" alt="QR presensi">     <div id="qrTimer" class="muted">Menunggu QR Code...</div>   </div>    <button onclick="loadQR()">↻ Perbarui QR Sekarang</button> </div>
 
-<div class="card add-student-card">
+<div class="card add-student-card admin-feature-card" data-admin-category="students">
   <div class="section-heading">
     <div class="section-icon">🎓</div>
     <div>
@@ -1433,7 +1524,7 @@ table button {
 </div>
 
 
-<div class="card delete-attendance-card">
+<div class="card delete-attendance-card admin-feature-card" data-admin-category="students">
   <div class="section-heading">
     <div class="section-icon">🗑️</div>
     <div>
@@ -1468,17 +1559,17 @@ table button {
 </div>
 
 
-<div class="card admin-sick-card" id="adminSickLeaveCard">
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminSickLeaveCard">
   <div class="section-heading">
     <div class="section-icon">🏥</div>
     <div>
       <div class="muted">VERIFIKASI DOKUMEN</div>
-      <h2>Persetujuan Izin Sakit</h2>
+      <h2>Persetujuan Cuti Sakit (CS)</h2>
     </div>
   </div>
 
   <p class="muted">
-    Periksa tanggal izin, alasan sakit, dan lampiran surat dokter sebelum menyetujui atau menolak pengajuan. Lampiran hanya dapat dilihat oleh admin.
+    Periksa surat dokter dan kelola pengajuan Cuti Sakit (CS).
   </p>
 
   <div class="sick-admin-filters">
@@ -1497,49 +1588,85 @@ table button {
 
   <div id="sickAdminList">Memuat pengajuan…</div>
 </div>
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminAnnualLeaveCard">
+  <div class="section-heading"><div class="section-icon">🌿</div><div><div class="muted">VERIFIKASI DOKUMEN</div><h2>Persetujuan Cuti Tahunan (CT)</h2></div></div>
+  <p class="muted">Periksa bukti pengajuan dan setujui atau tolak cuti tahunan. Cuti yang disetujui otomatis ditandai CT pada kalender mahasiswa.</p>
+  <div class="sick-admin-filters"><div><label for="annualFilterMonth">Filter Bulan</label><input type="month" id="annualFilterMonth" onchange="loadAdminAnnualLeaves()"></div><div><label for="annualFilterName">Cari Nama / NIM</label><input id="annualFilterName" placeholder="Ketik nama atau NIM" oninput="loadAdminAnnualLeaves()"></div><button class="secondary" onclick="resetAnnualLeaveFilters()">Reset Filter</button></div>
+  <div id="annualLeaveAdminList">Memuat pengajuan cuti tahunan…</div>
+</div>
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminDLCard">
+ <div class="section-heading"><div class="section-icon">🚗</div><div><div class="muted">VERIFIKASI PENGAJUAN</div><h2>Persetujuan Dinas Luar (DL)</h2></div></div>
+ <div class="sick-admin-filters"><div><label for="dlFilterMonth">Filter Bulan</label><input type="month" id="dlFilterMonth" onchange="loadAdminDLRequests()"></div><div><label for="dlFilterName">Cari Nama / NIM</label><input id="dlFilterName" placeholder="Ketik nama atau NIM" oninput="loadAdminDLRequests()"></div><button class="secondary" onclick="resetDLFilters()">Reset Filter</button></div>
+ <div id="dlAdminList">Memuat pengajuan dinas luar…</div>
+</div>
 
-<div class="card" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
+<div class="card admin-feature-card" data-admin-category="attendance" id="monthlyReport"><div class="report-section-title"><div><h2 style="margin:0">Rekap Kehadiran Bulanan</h2><p class="muted" style="margin:6px 0 0">Ringkasan kehadiran dan rincian presensi mahasiswa per bulan</p></div><div class="report-actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="downloadCSV()">Unduh data CSV</button></div></div><div class="report-toolbar"><div><label for="month">Pilih bulan</label><input type="month" id="month" onchange="loadSummary()"></div><div><label for="reportSearch">Cari mahasiswa (NIM / nama)</label><input class="report-search" id="reportSearch" placeholder="Ketik NIM atau nama" oninput="renderSummary()"></div></div><div id="summary"><p class="muted">Pilih bulan untuk menampilkan rekap.</p></div></div></section>
 <div class="foot">Sistem Presensi Mahasiswa Magang · Zona waktu Asia/Jakarta</div></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 let attendanceMap=null, mapLayers=null, studentGuideMap=null, studentGuideLayers=null, studentGuideConfig=null;
-let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=false, qrRefresh=null, qrSeconds=0;
+let scheduleStudentsCache=[], scheduleRowsCache=[], scheduleLeaveDaysCache=[], selectedScheduleDates=[];
+let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=false, qrRefresh=null, qrSeconds=0, studentClockInterval=null, studentTodayData=null;
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
+function showAdminHome(){
+  $('adminCategoryHome').classList.remove('hidden');
+  $('adminCategoryToolbar').classList.add('hidden');
+  document.querySelectorAll('.admin-feature-card').forEach(card=>card.classList.remove('active'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function openAdminCategory(category){
+  const titles={schedule:'Jadwal Magang',students:'Data Mahasiswa',attendance:'Presensi & Laporan',leave:'Persetujuan Cuti',locations:'Lokasi Presensi'};
+  $('adminCategoryHome').classList.add('hidden');
+  $('adminCategoryToolbar').classList.remove('hidden');
+  $('adminCategoryTitle').textContent=titles[category]||'Menu';
+  document.querySelectorAll('.admin-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.adminCategory===category));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');loadHistory();loadStudentSickLeaves();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
-async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadWorkdaySettings();loadScheduleHolidays();loadWFHAssignments();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
-function logout(){stopScan();clearInterval(qrRefresh);token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');showMode('student')}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
+function logout(){stopScan();clearInterval(qrRefresh);if(studentClockInterval)clearInterval(studentClockInterval);studentClockInterval=null;studentTodayData=null;token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');$('portalTabsCard').classList.remove('hidden');showMode('student')}
 async function loadHistory(){
   try{
     const d=await api('/api/student/me');
-    $('history').innerHTML=d.attendance.length
-      ? `<div style="width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;border:1px solid #e5ebf1;border-radius:10px;">
-          <table style="min-width:650px;width:max-content;border-collapse:collapse;white-space:nowrap;">
-            <tr>
-              <th>Tanggal</th>
-              <th>Masuk</th>
-              <th>Target pulang</th>
-              <th>Pulang aktual</th>
-              <th>Durasi</th>
-              <th>Status</th>
-            </tr>
-            ${d.attendance.map(a=>`
-              <tr>
-                <td>${esc(a.attendance_date)}</td>
-                <td>${esc(a.masuk||'-')}</td>
-                <td>${esc(a.expected_checkout||'-')}</td>
-                <td>${esc(a.pulang||'-')}</td>
-                <td>${a.work_minutes==null?'-':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td>
-                <td>${a.late?'Terlambat':a.masuk?'Hadir':'-'}</td>
-              </tr>
-            `).join('')}
-          </table>
-        </div>`
-      :'Belum ada riwayat presensi.';
-  }catch(e){
-    $('history').textContent=e.message;
-  }
+    const rows=[...(d.attendance||[])].map(a=>({...a,source:'WFO'}));
+    (d.wfhAttendance||[]).forEach(a=>rows.push({...a,source:'WFH',masuk:a.checkin_time,pulang:a.checkout_time,expected_checkout:a.target_checkout,work_minutes:a.work_minutes,late:false}));
+    rows.sort((a,b)=>b.attendance_date.localeCompare(a.attendance_date));
+    $('history').innerHTML=rows.length
+      ? `<div class="history-summary"><div><strong>${rows.length}</strong><span>Hari tercatat</span></div><div><strong>${rows.filter(x=>x.masuk).length}</strong><span>Sudah masuk</span></div><div><strong>${rows.filter(x=>x.masuk&&!x.pulang).length}</strong><span>Belum pulang</span></div></div><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Skema</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${rows.map(a=>{const status=!a.masuk?'Belum masuk':!a.pulang?'Menunggu pulang':a.late?'Terlambat':'Selesai';const cls=!a.masuk?'pending':!a.pulang?'ongoing':a.late?'late':'done';return `<tr><td>${esc(a.attendance_date)}</td><td><span class="history-type ${a.source.toLowerCase()}">${a.source}</span></td><td>${esc(a.masuk||'—')}</td><td>${esc(a.expected_checkout||'—')}</td><td>${esc(a.pulang||'—')}</td><td>${a.work_minutes==null?'—':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td><td><span class="history-status ${cls}">${status}</span></td></tr>`}).join('')}</tbody></table></div>`
+      : '<div class="history-empty">Belum ada riwayat presensi. Riwayat akan muncul di sini setelah Anda melakukan presensi.</div>';
+    $('studentRecentHistory').innerHTML=rows.length?rows.slice(0,4).map(a=>`<div class="student-recent-row"><span>${esc(a.attendance_date)} · ${a.source}</span><strong>${esc(a.masuk||'Belum masuk')} → ${esc(a.pulang||'Belum pulang')}</strong></div>`).join(''):'Belum ada presensi tercatat.';
+    renderStudentToday(d);
+    const personalDays=[...(d.upcomingSchedules||[]).map(x=>({date:x.work_date,code:x.schedule_type})),...(d.approvedLeaveDays||[]).map(x=>({date:x.leave_date,code:x.leave_code}))].sort((a,b)=>a.date.localeCompare(b.date));
+    $('studentScheduleList').innerHTML=personalDays.length?`<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>Jadwal</th></tr></thead><tbody>${personalDays.map(x=>`<tr><td>${esc(x.date)}</td><td><span class="history-type">${esc(x.code)}</span></td></tr>`).join('')}</tbody></table></div>`:'Jadwal individual belum ditetapkan admin.';
+  }catch(e){$('history').textContent=e.message;$('studentRecentHistory').textContent=e.message;}
 }
+function renderStudentToday(d){
+ const t=d.today||{}; const date=new Date(t.date+'T12:00:00+07:00');
+ $('studentGreetingName').textContent=d.user?.name||'Mahasiswa';
+ $('todayScheduleDate').textContent=date.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+ $('todayScheduleType').textContent=t.scheduleType||'WFO';
+ const wfh=t.scheduleType==='WFH'; const off=t.scheduleType==='OFF';
+ const wfoActions=$('wfoAttendanceActions'); if(wfoActions)wfoActions.classList.toggle('hidden',wfh||off);
+ if(off){$('checkoutCountdown').textContent='Hari libur / OFF';$('checkoutTargetText').textContent='Tidak ada target presensi pulang hari ini.';$('checkoutProgress').style.width='0%';}
+ const weekday=date.getDay(); const friday=weekday===5; $('todayWorkHours').textContent=off?'Tidak ada jam kerja — jadwal OFF':wfh?'Check-in 06.00–08.00 WIB · mulai hitung 07.00 WIB · 7 jam efektif':friday?'Mulai hitung 07.30 WIB · kerja efektif 7 jam · target pulang 16.00 WIB':'Mulai hitung 07.30 WIB · kerja efektif 8 jam 15 menit';
+ $('todayFlexInfo').textContent=wfh?'Flexi/istirahat: 0 menit; target mengikuti jam masuk (mulai hitung 07.00 WIB).':'Istirahat/flexi: '+(t.flexMinutes??30)+' menit sesuai jadwal hari ini.';
+ $('todayCheckin').textContent=t.checkin||'Belum absen'; $('todayCheckout').textContent=t.checkout||'Belum absen';
+ $('todayCheckinDate').textContent=t.checkin?'Presensi masuk tercatat hari ini':'Menunggu presensi masuk'; $('todayCheckoutDate').textContent=t.checkout?'Presensi pulang tercatat hari ini':'Menunggu presensi pulang';
+ $('checkoutTargetText').textContent=t.targetCheckout?'Target pulang pukul '+t.targetCheckout+' WIB':'Target pulang muncul setelah presensi masuk.';
+ studentTodayData=t; updateStudentClock(t); if(studentClockInterval)clearInterval(studentClockInterval); studentClockInterval=setInterval(()=>updateStudentClock(studentTodayData),1000);
+}
+function updateStudentClock(today){
+ const now=new Date(); const opts={timeZone:'Asia/Jakarta'};
+ $('studentTodayDate').textContent=now.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',...opts});
+ $('studentLiveClock').textContent=now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',...opts})+' WIB';
+ if(!today||!today.targetCheckout||today.checkout){$('checkoutCountdown').textContent=today?.checkout?'Sudah selesai':'Menunggu presensi masuk';$('checkoutProgress').style.width=today?.checkout?'100%':'0%';return;}
+ const [h,m]=today.targetCheckout.split(':').map(Number);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);const target=new Date(parts+'T'+today.targetCheckout+':00+07:00');const ms=target-now; if(ms<=0){$('checkoutCountdown').textContent='Target waktu pulang tercapai';$('checkoutProgress').style.width='100%';return;}const mins=Math.ceil(ms/60000);$('checkoutCountdown').textContent=Math.floor(mins/60)+' jam '+(mins%60)+' menit lagi';const check=today.checkin||'07:30';const [ch,cm]=check.split(':').map(Number);const start=new Date(parts+`T${String(ch).padStart(2,'0')}:${String(cm).padStart(2,'0')}:00+07:00`);const total=Math.max(1,target-start);const pct=Math.min(100,Math.max(0,((now-start)/total)*100));$('checkoutProgress').style.width=pct+'%';
+}
+function showStudentHome(){ $('studentDashboardHome').classList.remove('hidden');$('studentCategoryToolbar').classList.add('hidden');document.querySelectorAll('.student-feature-card').forEach(x=>x.classList.remove('active'));window.scrollTo({top:0,behavior:'smooth'});}
+function openStudentCategory(category){const titles={attendance:'Presensi',history:'Riwayat Presensi',schedule:'Jadwal Magang',leave:'Izin & Cuti',dinasluar:'Dinas Luar (DL)',location:'Panduan Lokasi'};$('studentDashboardHome').classList.add('hidden');$('studentCategoryToolbar').classList.remove('hidden');$('studentCategoryTitle').textContent=titles[category]||'Menu';document.querySelectorAll('.student-feature-card').forEach(x=>x.classList.toggle('active',x.dataset.studentCategory===category));window.scrollTo({top:0,behavior:'smooth'});if(category==='attendance')loadWFHStatus();}
+
 function distanceMeters(a,b){
  const rad=x=>x*Math.PI/180, R=6371000;
  const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
@@ -1666,6 +1793,7 @@ async function submitWFHAttendance(type) {
     );
 
     await loadWFHStatus();
+    await loadHistory();
   } catch (e) {
     msg('studentWfhMsg', e.message, 'error');
   }
@@ -1717,194 +1845,123 @@ if(wfhSel){
     $('studentsList').textContent = e.message;
   }
 }
-async function loadWorkdaySettings() {
+async function loadStudentScheduleCalendar() {
   try {
-    const d = await api('/api/admin/workdays');
-    const names = [
-      'Minggu', 'Senin', 'Selasa', 'Rabu',
-      'Kamis', 'Jumat', 'Sabtu'
-    ];
-    const order = [1, 2, 3, 4, 5, 6, 0];
-
-    $('scheduleDaysAdmin').innerHTML =
-      order.map(day => {
-        const setting = d.days.find(x => x.weekday === day);
-        return `
-          <label style="display:block;margin:8px 0">
-            <input type="checkbox"
-              id="workday-${day}"
-              ${setting && setting.enabled ? 'checked' : ''}>
-            ${names[day]}
-          </label>
-        `;
-      }).join('') +
-      '<button onclick="saveWorkdaySettings()">Simpan Hari Kerja</button>';
-
-  } catch (e) {
-    $('scheduleDaysAdmin').textContent = e.message;
-  }
+    const monthInput = $('scheduleMonth');
+    if (!monthInput.value) monthInput.value = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);
+    const [students, data] = await Promise.all([
+      api('/api/admin/students'),
+      api('/api/admin/student-schedules?month=' + encodeURIComponent(monthInput.value))
+    ]);
+    scheduleStudentsCache = students.filter(s => s.active);
+    scheduleRowsCache = data.schedules;
+    scheduleLeaveDaysCache = data.leaveDays || [];
+    renderScheduleStudentChoices();
+    renderScheduleCalendar();
+    initScheduleDatePicker();
+  } catch (e) { $('studentScheduleCalendar').textContent = e.message; }
 }
 
-async function saveWorkdaySettings() {
-  try {
-    const days = Array.from({ length: 7 }, (_, weekday) => ({
-      weekday,
-      enabled: $('workday-' + weekday).checked
-    }));
+function renderScheduleStudentChoices() {
+  const host = $('scheduleStudentChoices');
+  if (!host) return;
+  const q = ($('scheduleStudentSearch')?.value || '').toLowerCase();
+  const rows = scheduleStudentsCache.filter(s => (s.name+' '+s.nim).toLowerCase().includes(q));
+  host.innerHTML = rows.length ? rows.map(s => `<label class="schedule-student-choice"><input type="checkbox" class="schedule-student-check" value="${s.id}"><span><strong>${esc(s.name)}</strong><br><small>${esc(s.nim)}</small></span></label>`).join('') : '<span class="muted">Mahasiswa tidak ditemukan.</span>';
+}
 
-    const d = await api('/api/admin/workdays', {
-      method: 'PUT',
-      body: JSON.stringify({ days })
+let schedulePickMonth = '';
+function initScheduleDatePicker() {
+  if (!$('scheduleMonth')) return;
+  if (!$('scheduleMonth').value) $('scheduleMonth').value = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);
+  schedulePickMonth = $('scheduleMonth').value;
+  renderScheduleDatePicker();
+}
+function changeSchedulePickMonth(delta) {
+  const [y,m] = schedulePickMonth.split('-').map(Number);
+  const d = new Date(y,m-1+delta,1);
+  schedulePickMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  renderScheduleDatePicker();
+}
+function toggleScheduleDate(date) {
+  selectedScheduleDates = selectedScheduleDates.includes(date)
+    ? selectedScheduleDates.filter(x => x !== date)
+    : [...selectedScheduleDates, date].sort();
+  renderScheduleDatePicker();
+  renderScheduleDateChoices();
+}
+function clearScheduleDates() {
+  selectedScheduleDates = [];
+  renderScheduleDatePicker();
+  renderScheduleDateChoices();
+}
+function renderScheduleDatePicker() {
+  const host = $('scheduleDatePickerGrid');
+  if (!host || !schedulePickMonth) return;
+  const [year,month] = schedulePickMonth.split('-').map(Number);
+  const first = new Date(year,month-1,1).getDay();
+  const count = new Date(year,month,0).getDate();
+  $('schedulePickMonthLabel').textContent = new Date(year,month-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const names = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  host.innerHTML = names.map(n=>`<div class="schedule-date-head">${n}</div>`).join('') +
+    Array.from({length:first},()=>'<div></div>').join('') +
+    Array.from({length:count},(_,i)=>{
+      const date = `${year}-${String(month).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;
+      const active = selectedScheduleDates.includes(date);
+      return `<button type="button" class="schedule-date-cell ${active?'selected':''}" aria-pressed="${active}" onclick="toggleScheduleDate('${date}')">${i+1}</button>`;
+    }).join('');
+}
+function removeScheduleDateChoice(date) {
+  selectedScheduleDates = selectedScheduleDates.filter(x => x !== date);
+  renderScheduleDatePicker();
+  renderScheduleDateChoices();
+}
+function renderScheduleDateChoices() {
+  $('scheduleDateChoices').innerHTML = selectedScheduleDates.length
+    ? selectedScheduleDates.map(d => `<span style="display:inline-block;margin:4px;padding:6px 9px;border:1px solid #ccd6e0;border-radius:8px">${d} <button type="button" class="secondary" onclick="removeScheduleDateChoice('${d}')">×</button></span>`).join('')
+    : 'Belum ada tanggal dipilih.';
+}
+
+async function saveBulkStudentSchedule() {
+  try {
+    const studentIds = [...document.querySelectorAll('.schedule-student-check:checked')].map(x => Number(x.value));
+    if (!studentIds.length || !selectedScheduleDates.length) return alert('Pilih minimal satu mahasiswa dan satu tanggal.');
+    const scheduleType = $('bulkScheduleType').value;
+    const d = await api('/api/admin/student-schedules/bulk', { method:'PUT', body:JSON.stringify({ studentIds, dates:selectedScheduleDates, scheduleType }) });
+    msg('bulkScheduleMessage', d.message, 'success');
+    selectedScheduleDates = [];
+    document.querySelectorAll('.schedule-student-check').forEach(x => x.checked = false);
+    renderScheduleDateChoices();
+    await loadStudentScheduleCalendar();
+  } catch (e) { msg('bulkScheduleMessage', e.message, 'error'); }
+}
+
+async function setIndividualSchedule(studentId, date, scheduleType) {
+  if (!scheduleType) return;
+  try {
+    const d = await api('/api/admin/student-schedules/bulk', {
+      method:'PUT',
+      body:JSON.stringify({studentIds:[studentId], dates:[date], scheduleType})
     });
-
-    alert(d.message);
+    msg('bulkScheduleMessage', d.message, 'success');
+    await loadStudentScheduleCalendar();
   } catch (e) {
-    alert(e.message);
-  }
-}
-  async function loadScheduleHolidays() {
-  try {
-    const d = await api('/api/admin/holidays');
-
-    $('scheduleHolidaysAdmin').innerHTML = d.holidays.length
-      ? d.holidays.map(h => `
-          <div class="notice" style="margin-top:8px">
-            <strong>${esc(h.holiday_date)}</strong>
-            — ${esc(h.description || 'Hari libur')}
-            <button class="secondary"
-              onclick="deleteScheduleHoliday('${esc(h.holiday_date)}')">
-              Hapus
-            </button>
-          </div>
-        `).join('')
-      : '<p class="muted">Belum ada tanggal libur.</p>';
-  } catch (e) {
-    $('scheduleHolidaysAdmin').textContent = e.message;
+    msg('bulkScheduleMessage', e.message, 'error');
+    await loadStudentScheduleCalendar();
   }
 }
 
-async function addScheduleHoliday() {
-  try {
-    const date = $('newHolidayDate').value;
-    const description = $('newHolidayName').value.trim();
-
-    if (!date) {
-      alert('Pilih tanggal libur terlebih dahulu.');
-      return;
-    }
-
-    const d = await api('/api/admin/holidays', {
-      method: 'POST',
-      body: JSON.stringify({ date, description })
-    });
-
-    $('newHolidayDate').value = '';
-    $('newHolidayName').value = '';
-
-    alert(d.message);
-    await loadScheduleHolidays();
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function deleteScheduleHoliday(date) {
-  if (!confirm('Hapus tanggal libur ' + date + '?')) return;
-
-  try {
-    const d = await api(
-      '/api/admin/holidays/' + encodeURIComponent(date),
-      { method: 'DELETE' }
-    );
-
-    alert(d.message);
-    await loadScheduleHolidays();
-  } catch (e) {
-    alert(e.message);
-  }
-}
-  async function loadWFHAssignments() {
-  try {
-    const d = await api('/api/admin/wfh-assignments');
-
-    $('wfhAssignmentsAdmin').innerHTML = d.assignments.length
-      ? d.assignments.map(a => `
-          <div class="notice" style="margin-top:8px">
-            <strong>${esc(a.assignment_date)}</strong>
-            <p>${esc(a.nim)} — ${esc(a.name)}</p>
-            <button class="secondary"
-              onclick="deleteWFHAssignment(${a.id})">
-              Batalkan WFH
-            </button>
-          </div>
-        `).join('')
-      : '<p class="muted">Belum ada penugasan WFH.</p>';
-  } catch (e) {
-    $('wfhAssignmentsAdmin').textContent = e.message;
-  }
-}
-
-async function assignWFH() {
-  try {
-    const date = $('wfhDate').value;
-    const studentId = $('wfhStudent').value;
-
-    if (!date || !studentId) {
-      alert('Pilih tanggal dan mahasiswa terlebih dahulu.');
-      return;
-    }
-
-    const d = await api('/api/admin/wfh-assignments', {
-      method: 'POST',
-      body: JSON.stringify({ date, studentId })
-    });
-
-    alert(d.message);
-    await loadWFHAssignments();
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function deleteWFHAssignment(id) {
-  if (!confirm('Batalkan penugasan WFH ini?')) return;
-
-  try {
-    const d = await api(
-      '/api/admin/wfh-assignments/' + encodeURIComponent(id),
-      { method: 'DELETE' }
-    );
-
-    alert(d.message);
-    await loadWFHAssignments();
-  } catch (e) {
-    alert(e.message);
-  }
-}
- async function editStudent(id){
-  try{
-    const rows=await api('/api/admin/students');
-    const s=rows.find(x=>x.id===id);
-    if(!s)return;
-
-    const nim=prompt('Ubah NIM mahasiswa:',s.nim);
-    if(nim===null)return;
-
-    const name=prompt('Ubah nama mahasiswa:',s.name);
-    if(name===null)return;
-
-    const d=await api('/api/admin/students/'+encodeURIComponent(id),{
-      method:'PATCH',
-      body:JSON.stringify({nim,name})
-    });
-
-    msg('addMsg',d.message,'success');
-    await loadStudents();
-    await loadSummary();
-    await loadLocations();
-   }catch(e){
-    msg('addMsg',e.message,'error');
-  }
+function renderScheduleCalendar() {
+  const host = $('studentScheduleCalendar');
+  if (!host || !$('scheduleMonth').value) return;
+  const [year, month] = $('scheduleMonth').value.split('-').map(Number);
+  const days = new Date(year, month, 0).getDate();
+  const q = ($('scheduleSearch').value || '').toLowerCase();
+  const students = scheduleStudentsCache.filter(s => (s.name+' '+s.nim).toLowerCase().includes(q));
+  const byKey = new Map(scheduleRowsCache.map(x => [`${x.student_id}|${x.work_date}`, x.schedule_type]));
+  const heads = Array.from({length:days},(_,i)=>`<th style="min-width:48px">${i+1}</th>`).join('');
+  const body = students.map(st => `<tr><td style="position:sticky;left:0;background:var(--card,#fff);min-width:170px"><strong>${esc(st.name)}</strong><br><small>${esc(st.nim)}</small></td>` + Array.from({length:days},(_,i)=>{const date=`${year}-${String(month).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;const leave=scheduleLeaveDaysCache.find(x=>x.student_id===st.id&&x.leave_date===date);const val=leave?leave.leave_code:(byKey.get(`${st.id}|${date}`)||'');if(leave)return `<td style="text-align:center"><span class="history-type" title="${leave.leave_code==='CT'?'Cuti Tahunan':leave.leave_code==='CS'?'Cuti Sakit':'Dinas Luar'}">${leave.leave_code}</span></td>`;return `<td style="text-align:center"><select aria-label="Jadwal ${esc(st.name)} ${date}" onchange="setIndividualSchedule(${st.id},'${date}',this.value)" style="min-width:66px;padding:4px"><option value="" ${!val?'selected':''}>—</option><option value="WFO" ${val==='WFO'?'selected':''}>WFO</option><option value="WFH" ${val==='WFH'?'selected':''}>WFH</option><option value="OFF" ${val==='OFF'?'selected':''}>OFF</option><option value="DL" ${val==='DL'?'selected':''}>DL</option></select></td>`}).join('') + '</tr>').join('');
+  host.innerHTML = students.length ? `<table style="min-width:100%;white-space:nowrap"><thead><tr><th style="position:sticky;left:0;background:var(--card,#fff)">Mahasiswa</th>${heads}</tr></thead><tbody>${body}</tbody></table>` : '<p class="muted">Tidak ada mahasiswa yang cocok.</p>';
 }
 
 async function changeStudentPassword(id){
@@ -1987,6 +2044,13 @@ function readFileAsDataURL(file){
     reader.readAsDataURL(file);
   });
 }
+
+async function submitDLRequest(){try{const body={startDate:$('dlStart').value,endDate:$('dlEnd').value,reason:$('dlReason').value};if(!body.startDate||!body.endDate||!body.reason.trim())return msg('dlStudentMsg','Lengkapi tanggal dan tujuan dinas luar.','error');const d=await api('/api/student/dl-requests',{method:'POST',body:JSON.stringify(body)});msg('dlStudentMsg',d.message,'success');$('dlStart').value='';$('dlEnd').value='';$('dlReason').value='';await loadStudentDLRequests();}catch(e){msg('dlStudentMsg',e.message,'error');}}
+async function loadStudentDLRequests(){try{const rows=await api('/api/student/dl-requests');$('dlStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Tujuan</th><th>Status</th><th>Catatan admin</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan DL.';}catch(e){$('dlStudentHistory').textContent=e.message;}}
+async function loadAdminDLRequests(){try{const rows=await api('/api/admin/dl-requests');const month=$('dlFilterMonth')?.value||'',q=($('dlFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('dlAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{const actions=r.status==='pending'?`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewDLRequest(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewDLRequest(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${actions}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan DL sesuai filter.';}catch(e){$('dlAdminList').textContent=e.message;}}
+function resetDLFilters(){if($('dlFilterMonth'))$('dlFilterMonth').value='';if($('dlFilterName'))$('dlFilterName').value='';loadAdminDLRequests();}
+async function reviewDLRequest(id,status){const note=status==='rejected'?prompt('Catatan penolakan (opsional):')||'':'';try{const d=await api('/api/admin/dl-requests/'+id,{method:'PATCH',body:JSON.stringify({status,adminNote:note})});alert(d.message);await loadAdminDLRequests();await loadStudentScheduleCalendar();await loadSummary();}catch(e){alert(e.message)}}
+
 function leaveStatusLabel(status){
   return status==='approved'?'Disetujui':status==='rejected'?'Ditolak':'Menunggu persetujuan';
 }
@@ -2035,6 +2099,25 @@ async function submitSickLeave(){
     msg('sickStudentMsg',e.message,'error');
   }
 }
+
+async function submitAnnualLeave(){
+  try{
+    const file=$('annualFile').files[0];
+    if(!$('annualStart').value||!$('annualEnd').value||!$('annualReason').value.trim()||!file){msg('annualLeaveMsg','Lengkapi tanggal, alasan, dan bukti pengajuan cuti.','error');return;}
+    if(file.size>5*1024*1024){msg('annualLeaveMsg','Ukuran lampiran maksimal 5 MB.','error');return;}
+    const allowed={'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf'};
+    if(!allowed[file.type]||! /\.(jpe?g|png|pdf)$/i.test(file.name)){msg('annualLeaveMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;}
+    const body={startDate:$('annualStart').value,endDate:$('annualEnd').value,reason:$('annualReason').value,fileName:file.name,mimeType:file.type,fileData:await readFileAsDataURL(file)};
+    const d=await api('/api/student/annual-leaves',{method:'POST',body:JSON.stringify(body)});
+    msg('annualLeaveMsg',d.message,'success');$('annualStart').value='';$('annualEnd').value='';$('annualReason').value='';$('annualFile').value='';await loadAnnualLeaves();
+  }catch(e){msg('annualLeaveMsg',e.message,'error');}
+}
+async function loadAnnualLeaves(){try{const rows=await api('/api/student/annual-leaves');$('annualLeaveHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan CT.';}catch(e){$('annualLeaveHistory').textContent=e.message;}}
+async function loadAdminAnnualLeaves(){try{const rows=await api('/api/admin/annual-leaves');const month=$('annualFilterMonth')?.value||'',q=($('annualFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('annualLeaveAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{let a=r.status==='pending'?`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewAnnualLeave(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewAnnualLeave(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td><button class="secondary" onclick="viewAnnualLeaveFile(${r.id})">Lihat bukti</button></td><td>${esc(leaveStatusLabel(r.status))}</td><td>${a}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan CT sesuai filter.';}catch(e){$('annualLeaveAdminList').textContent=e.message;}}
+function resetAnnualLeaveFilters(){if($('annualFilterMonth'))$('annualFilterMonth').value='';if($('annualFilterName'))$('annualFilterName').value='';loadAdminAnnualLeaves();}
+
+async function reviewAnnualLeave(id,status){const note=status==='rejected'?prompt('Catatan penolakan (opsional):')||'':'';try{const d=await api('/api/admin/annual-leaves/'+id,{method:'PATCH',body:JSON.stringify({status,adminNote:note})});alert(d.message);await loadAdminAnnualLeaves();await loadSummary();}catch(e){alert(e.message)}}
+async function viewAnnualLeaveFile(id){try{const r=await fetch('/api/admin/annual-leaves/'+id+'/file',{headers:{Authorization:'Bearer '+token}});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Gagal membuka bukti.')}const blob=await r.blob(),url=URL.createObjectURL(blob),win=window.open(url,'_blank');if(!win)alert('Izinkan pop-up browser.');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){alert(e.message)}}
 
 async function loadStudentSickLeaves(){
   try{
@@ -2162,14 +2245,20 @@ function renderSummary(){
  if(!summaryCache)return;
  const d=summaryCache, q=($('reportSearch').value||'').trim().toLowerCase();
  const students=d.students.filter(s=>(s.nim+' '+s.name).toLowerCase().includes(q));
+ const countLeave=(arr)=>arr.filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)&&x.start_date.slice(0,7)<=d.month&&x.end_date.slice(0,7)>=d.month).length;
+ const leaveDayCount=(arr,nim)=>arr.filter(x=>x.nim===nim).reduce((total,x)=>{const start=x.start_date>d.month+'-01'?x.start_date:d.month+'-01';const last=new Date(Number(d.month.slice(0,4)),Number(d.month.slice(5,7)),0).toISOString().slice(0,10);const end=x.end_date<last?x.end_date:last;return total+(end>=start?Math.floor((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)+1:0)},0);
  const days=d.days.filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q));
  const monthLabel=new Date(d.month+'-01T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
  $('summary').innerHTML=`<div class="report-note">Periode <b>${esc(monthLabel)}</b>. Target waktu presensi adalah 8 jam 45 menit sejak jam masuk, terdiri dari 8 jam 15 menit kerja efektif dan 30 menit istirahat. Keterlambatan dihitung setelah pukul ${esc(d.deadline)} WIB.</div>
  <div class="report-stats"><div class="report-stat"><span>Jumlah mahasiswa aktif</span><strong>${d.totals.students}</strong></div><div class="report-stat"><span>Mahasiswa hadir</span><strong>${d.totals.hadir}</strong></div><div class="report-stat"><span>Total hari hadir</span><strong>${d.totals.attendanceDays}</strong></div><div class="report-stat"><span>Total keterlambatan</span><strong>${d.totals.terlambat}</strong></div><div class="report-stat"><span>Hari durasi kurang</span><strong>${d.totals.shortDays}</strong></div></div>
  <div class="report-section-title"><h3>Ringkasan per mahasiswa</h3><span class="muted">${students.length} mahasiswa ditampilkan</span></div>
- <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Hari hadir</th><th>Terlambat</th><th>Durasi terpenuhi</th><th>Durasi kurang</th><th>Total durasi tercatat</th></tr></thead><tbody>${students.length?students.map(s=>`<tr><td>${esc(s.nim)}</td><td><b>${esc(s.name)}</b></td><td>${s.hari_hadir}</td><td>${s.terlambat}</td><td>${s.completeDays}</td><td>${s.shortDays}</td><td>${fmtDuration(s.totalWorkMinutes)}</td></tr>`).join(''):'<tr><td colspan="7">Tidak ada mahasiswa yang cocok dengan pencarian.</td></tr>'}</tbody></table></div>
+ <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Hari hadir</th><th>Cuti Sakit (hari)</th><th>Cuti Tahunan (hari)</th><th>Dinas Luar (hari)</th><th>Terlambat</th><th>Durasi terpenuhi</th><th>Durasi kurang</th><th>Total durasi tercatat</th></tr></thead><tbody>${students.length?students.map(s=>`<tr><td>${esc(s.nim)}</td><td><b>${esc(s.name)}</b></td><td>${s.hari_hadir}</td><td>${leaveDayCount(d.sickLeaves||[],s.nim)}</td><td>${leaveDayCount(d.annualLeaves||[],s.nim)}</td><td>${leaveDayCount(d.dlLeaves||[],s.nim)}</td><td>${s.terlambat}</td><td>${s.completeDays}</td><td>${s.shortDays}</td><td>${fmtDuration(s.totalWorkMinutes)}</td></tr>`).join(''):'<tr><td colspan="10">Tidak ada mahasiswa yang cocok dengan pencarian.</td></tr>'}</tbody></table></div>
  <div class="report-section-title"><h3>Daftar izin sakit disetujui</h3><span class="muted">${(d.sickLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).length} pengajuan</span></div>
  <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Mulai</th><th>Selesai</th><th>Alasan</th><th>Status</th></tr></thead><tbody>${(d.sickLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td><span class="status-pill status-good">Izin Sakit</span></td></tr>`).join('')||'<tr><td colspan="6">Belum ada izin sakit yang disetujui pada bulan ini.</td></tr>'}</tbody></table></div>
+ <div class="report-section-title"><h3>Daftar cuti tahunan disetujui</h3><span class="muted">${countLeave(d.annualLeaves||[])} pengajuan</span></div>
+ <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Mulai</th><th>Selesai</th><th>Alasan</th><th>Status</th></tr></thead><tbody>${(d.annualLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td><span class="status-pill status-good">Cuti Tahunan</span></td></tr>`).join('')||'<tr><td colspan="6">Belum ada cuti tahunan disetujui pada bulan ini.</td></tr>'}</tbody></table></div>
+ <div class="report-section-title"><h3>Daftar dinas luar disetujui</h3><span class="muted">${countLeave(d.dlLeaves||[])} pengajuan</span></div>
+ <div class="report-table-wrap"><table class="report-table"><thead><tr><th>NIM</th><th>Nama mahasiswa</th><th>Mulai</th><th>Selesai</th><th>Tujuan</th><th>Status</th></tr></thead><tbody>${(d.dlLeaves||[]).filter(x=>(x.nim+' '+x.name).toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td><span class="status-pill status-good">Dinas Luar</span></td></tr>`).join('')||'<tr><td colspan="6">Belum ada dinas luar disetujui pada bulan ini.</td></tr>'}</tbody></table></div>
  <div class="report-section-title"><h3>Rincian presensi harian</h3><span class="muted">${days.length} catatan per hari</span></div>
  <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>NIM</th><th>Nama mahasiswa</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi tercatat</th><th>Status</th></tr></thead><tbody>${days.length?days.map(x=>`<tr><td>${esc(x.attendance_date)}</td><td>${esc(x.nim)}</td><td>${esc(x.name)}</td><td>${esc(x.masuk||'-')}</td><td>${esc(x.target_pulang||'-')}</td><td>${esc(x.pulang||'-')}</td><td>${fmtDuration(x.workMinutes)}</td><td><span class="status-pill ${statusClass(x.status)}">${x.late?'Terlambat · ':''}${esc(x.status)}</span></td></tr>`).join(''):'<tr><td colspan="8">Belum ada catatan presensi pada bulan ini.</td></tr>'}</tbody></table></div>`;
 }
