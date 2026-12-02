@@ -1192,8 +1192,7 @@ table button {
     <button class="student-menu-tile" onclick="openStudentCategory('leave')"><span class="student-menu-icon" style="background:#fff0e5">📝</span><span><strong>Izin & Cuti</strong><small>Ajukan CT dan CS</small></span></button>
     <button class="student-menu-tile" onclick="openStudentCategory('dinasluar')"><span class="student-menu-icon" style="background:#e8f2ff">🚗</span><span><strong>Dinas Luar (DL)</strong><small>Ajukan dan pantau dinas luar</small></span></button>
   </div></div>
-  <div class="student-recent"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Riwayat Presensi Terbaru</strong><button class="secondary" onclick="openStudentCategory('history')">Lihat semua →</button></div><div id="studentRecentHistory" class="muted" style="margin-top:8px">Memuat riwayat…</div></div>
-</div>
+ </div>
 <div class="student-section-toolbar hidden" id="studentCategoryToolbar"><button class="secondary" onclick="showStudentHome()">← Beranda</button><h2 id="studentCategoryTitle">Menu</h2></div>
 
 <div class="card student-feature-card" data-student-category="history">
@@ -1606,6 +1605,29 @@ table button {
 let attendanceMap=null, mapLayers=null, studentGuideMap=null, studentGuideLayers=null, studentGuideConfig=null;
 let scheduleStudentsCache=[], scheduleRowsCache=[], scheduleLeaveDaysCache=[], selectedScheduleDates=[];
 let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=false, qrRefresh=null, qrSeconds=0, studentClockInterval=null, studentTodayData=null;
+  let loginSessionTimer = null;
+
+function saveLoginSession() {
+  const session = {
+    token,
+    role,
+    expiresAt: Date.now() + 5 * 60 * 1000
+  };
+
+  sessionStorage.setItem('loginSession', JSON.stringify(session));
+
+  clearTimeout(loginSessionTimer);
+  loginSessionTimer = setTimeout(() => {
+    logout();
+    alert('Sesi login berakhir. Silakan login kembali.');
+  }, 5 * 60 * 1000);
+}
+
+function clearLoginSession() {
+  sessionStorage.removeItem('loginSession');
+  clearTimeout(loginSessionTimer);
+  loginSessionTimer = null;
+}
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
 function showAdminHome(){
   $('adminCategoryHome').classList.remove('hidden');
@@ -1624,9 +1646,11 @@ function openAdminCategory(category){
 
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
-async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
-function logout(){stopScan();clearInterval(qrRefresh);if(studentClockInterval)clearInterval(studentClockInterval);studentClockInterval=null;studentTodayData=null;token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');$('portalTabsCard').classList.remove('hidden');showMode('student')}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';
+saveLoginSession();$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';
+saveLoginSession();$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
+function logout(){stopScan();clearInterval(qrRefresh);if(studentClockInterval)clearInterval(studentClockInterval);studentClockInterval=null;studentTodayData=null;clearLoginSession();token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');$('portalTabsCard').classList.remove('hidden');showMode('student')}
 async function loadHistory(){
   try{
     const d=await api('/api/student/me');
@@ -1636,7 +1660,7 @@ async function loadHistory(){
     $('history').innerHTML=rows.length
       ? `<div class="history-summary"><div><strong>${rows.length}</strong><span>Hari tercatat</span></div><div><strong>${rows.filter(x=>x.masuk).length}</strong><span>Sudah masuk</span></div><div><strong>${rows.filter(x=>x.masuk&&!x.pulang).length}</strong><span>Belum pulang</span></div></div><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Skema</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${rows.map(a=>{const status=!a.masuk?'Belum masuk':!a.pulang?'Menunggu pulang':a.late?'Terlambat':'Selesai';const cls=!a.masuk?'pending':!a.pulang?'ongoing':a.late?'late':'done';return `<tr><td>${esc(a.attendance_date)}</td><td><span class="history-type ${a.source.toLowerCase()}">${a.source}</span></td><td>${esc(a.masuk||'—')}</td><td>${esc(a.expected_checkout||'—')}</td><td>${esc(a.pulang||'—')}</td><td>${a.work_minutes==null?'—':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td><td><span class="history-status ${cls}">${status}</span></td></tr>`}).join('')}</tbody></table></div>`
       : '<div class="history-empty">Belum ada riwayat presensi. Riwayat akan muncul di sini setelah Anda melakukan presensi.</div>';
-    $('studentRecentHistory').innerHTML=rows.length?rows.slice(0,4).map(a=>`<div class="student-recent-row"><span>${esc(a.attendance_date)} · ${a.source}</span><strong>${esc(a.masuk||'Belum masuk')} → ${esc(a.pulang||'Belum pulang')}</strong></div>`).join(''):'Belum ada presensi tercatat.';
+   
     renderStudentToday(d);
     const personalDays=[...(d.upcomingSchedules||[]).map(x=>({date:x.work_date,code:x.schedule_type})),...(d.approvedLeaveDays||[]).map(x=>({date:x.leave_date,code:x.leave_code}))].sort((a,b)=>a.date.localeCompare(b.date));
     $('studentScheduleList').innerHTML=personalDays.length?`<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>Jadwal</th></tr></thead><tbody>${personalDays.map(x=>`<tr><td>${esc(x.date)}</td><td><span class="history-type">${esc(x.code)}</span></td></tr>`).join('')}</tbody></table></div>`:'Jadwal individual belum ditetapkan admin.';
