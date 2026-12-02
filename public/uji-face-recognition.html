@@ -28,6 +28,7 @@ button{padding:12px;margin:5px 3px;border:0;border-radius:8px;background:#1459a6
 <h3>2. Pendaftaran wajah percobaan</h3>
 <button id="daftar" disabled onclick="daftarWajah()">Simpan Wajah</button>
 <button id="uji" disabled onclick="ujiWajah()">Uji Kecocokan</button>
+<button id="ujiLiveness" disabled onclick="ujiLiveness()">Tes Wajah Hidup</button>
 <button onclick="hapusWajah()">Hapus Data Uji</button>
 </div>
 
@@ -123,10 +124,105 @@ async function ujiWajah(){
   }catch(e){hasil.textContent=e.message;}
 }
 
+
 function hapusWajah(){
   localStorage.removeItem('uji_face_descriptor');
   document.getElementById('uji').disabled=true;
+  document.getElementById('ujiLiveness').disabled=true;
   hasil.textContent='Data wajah percobaan dihapus.';
+}
+
+async function ujiLiveness(){
+  if(!stream){
+    hasil.textContent='Aktifkan kamera terlebih dahulu.';
+    return;
+  }
+
+  const tombol=document.getElementById('ujiLiveness');
+  tombol.disabled=true;
+
+  try{
+    const tugas=[
+      {jenis:'kedip',teks:'Silakan berkedip satu kali.'},
+      {jenis:'kiri',teks:'Silakan tolehkan kepala ke kiri.'},
+      {jenis:'kanan',teks:'Silakan tolehkan kepala ke kanan.'}
+    ];
+
+    for(const tugasSekarang of tugas){
+      hasil.textContent=tugasSekarang.teks;
+
+      let berhasil=false;
+      const batasWaktu=Date.now()+8000;
+
+      while(Date.now()<batasWaktu){
+        const deteksi=await faceapi
+          .detectSingleFace(
+            video,
+            new faceapi.TinyFaceDetectorOptions({
+              inputSize:320,
+              scoreThreshold:0.5
+            })
+          )
+          .withFaceLandmarks();
+
+        if(deteksi){
+          const titik=deteksi.landmarks.positions;
+
+          const mataKiri=[36,37,38,39,40,41].map(i=>titik[i]);
+          const mataKanan=[42,43,44,45,46,47].map(i=>titik[i]);
+
+          function rasioMata(m){
+            const jarak=(a,b)=>Math.hypot(
+              m[a].x-m[b].x,
+              m[a].y-m[b].y
+            );
+
+            return (
+              jarak(1,5)+jarak(2,4)
+            )/(2*jarak(0,3));
+          }
+
+          const rasio=(rasioMata(mataKiri)+rasioMata(mataKanan))/2;
+
+          const hidung=titik[30];
+          const mataKiriTengah=titik[36];
+          const mataKananTengah=titik[45];
+
+          const tengahMata=(mataKiriTengah.x+mataKananTengah.x)/2;
+          const posisiHidung=(hidung.x-tengahMata)/
+            Math.abs(mataKananTengah.x-mataKiriTengah.x);
+
+          if(tugasSekarang.jenis==='kedip' && rasio<0.20){
+            berhasil=true;
+          }
+
+          if(tugasSekarang.jenis==='kiri' && posisiHidung>0.20){
+            berhasil=true;
+          }
+
+          if(tugasSekarang.jenis==='kanan' && posisiHidung< -0.20){
+            berhasil=true;
+          }
+        }
+
+        if(berhasil)break;
+
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+
+      if(!berhasil){
+        throw new Error('Gerakan tidak terdeteksi. Silakan ulangi tes.');
+      }
+    }
+
+    hasil.textContent=
+      'Semua gerakan berhasil terdeteksi.\\n' +
+      'Ini hanya pemeriksaan gerakan sederhana, bukan jaminan anti-foto atau anti-video.';
+  }catch(e){
+    hasil.textContent=e.message;
+  }finally{
+    tombol.disabled=false;
+  }
 }
 
 muatModel();
