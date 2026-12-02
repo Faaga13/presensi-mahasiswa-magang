@@ -69,6 +69,29 @@ CREATE TABLE IF NOT EXISTS sick_leaves (
   reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_sick_leaves_student_dates ON sick_leaves(student_id, start_date, end_date);
+CREATE TABLE IF NOT EXISTS annual_leaves (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+  admin_note TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_annual_leaves_student_dates ON annual_leaves(student_id,start_date,end_date);
+CREATE TABLE IF NOT EXISTS approved_leave_days (
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  leave_date TEXT NOT NULL,
+  leave_code TEXT NOT NULL CHECK(leave_code IN ('CT','CS')),
+  source_type TEXT NOT NULL,
+  source_id INTEGER NOT NULL,
+  PRIMARY KEY(student_id,leave_date)
+);
 CREATE TABLE IF NOT EXISTS holidays (
   holiday_date TEXT PRIMARY KEY,
   description TEXT
@@ -117,13 +140,28 @@ CREATE TABLE IF NOT EXISTS attendance_holidays (
   description TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS wfh_assignments (
+CREATE TABLE IF NOT EXISTS student_schedules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  student_id INTEGER NOT NULL REFERENCES students(id),
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   work_date TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  schedule_type TEXT NOT NULL CHECK(schedule_type IN ('WFO','WFH','OFF')),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(student_id, work_date)
 );
+CREATE INDEX IF NOT EXISTS idx_student_schedules_date ON student_schedules(work_date);
+CREATE TABLE IF NOT EXISTS dl_requests (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL REFERENCES students(id),
+ start_date TEXT NOT NULL, end_date TEXT NOT NULL, reason TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ admin_note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_dl_requests_dates ON dl_requests(student_id,start_date,end_date);
+CREATE TABLE IF NOT EXISTS approved_dl_days (
+ student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ work_date TEXT NOT NULL, request_id INTEGER NOT NULL REFERENCES dl_requests(id) ON DELETE CASCADE,
+ PRIMARY KEY(student_id,work_date)
+);
+
 
 INSERT OR IGNORE INTO workday_settings (weekday, enabled) VALUES
 (0, 0),
@@ -134,6 +172,50 @@ INSERT OR IGNORE INTO workday_settings (weekday, enabled) VALUES
 (5, 1),
 (6, 0);
 `);
+
+
+// Migration: allow DL in the individual schedule while preserving existing rows.
+const scheduleSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='student_schedules'").get()?.sql || '';
+if (!scheduleSql.includes("'DL'")) {
+  db.pragma('foreign_keys = OFF');
+  db.exec(`ALTER TABLE student_schedules RENAME TO student_schedules_old;
+    CREATE TABLE student_schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+      work_date TEXT NOT NULL,
+      schedule_type TEXT NOT NULL CHECK(schedule_type IN ('WFO','WFH','OFF','DL')),
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(student_id, work_date)
+    );
+    INSERT INTO student_schedules(id,student_id,work_date,schedule_type,updated_at)
+      SELECT id,student_id,work_date,schedule_type,updated_at FROM student_schedules_old;
+    DROP TABLE student_schedules_old;
+    CREATE INDEX IF NOT EXISTS idx_student_schedules_date ON student_schedules(work_date);`);
+  db.pragma('foreign_keys = ON');
+}
+
+
+const dlAttachmentDir = path.join(__dirname, 'private', 'dinas-luar');
+fs.mkdirSync(dlAttachmentDir, {recursive:true});
+app.post('/api/student/dl-requests', auth('student'), (req,res)=>{
+ const {startDate,endDate,reason}=req.body||{};
+ if(!validDate(startDate)||!validDate(endDate)||endDate<startDate) return res.status(400).json({error:'Tanggal dinas luar tidak valid.'});
+ if(typeof reason!=='string'||!reason.trim()||reason.trim().length>1000) return res.status(400).json({error:'Tujuan/alasan dinas luar wajib diisi.'});
+ const overlap=db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+ const leaveOverlap=db.prepare("SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?) UNION SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate,req.user.id,startDate,endDate);
+ if(overlap||leaveOverlap)return res.status(409).json({error:'Tanggal bertabrakan dengan pengajuan lain yang masih diproses atau disetujui.'});
+ const info=db.prepare('INSERT INTO dl_requests(student_id,start_date,end_date,reason) VALUES(?,?,?,?)').run(req.user.id,startDate,endDate,reason.trim());
+ res.status(201).json({message:'Pengajuan Dinas Luar (DL) berhasil dikirim.',id:info.lastInsertRowid});
+});
+app.get('/api/student/dl-requests',auth('student'),(req,res)=>res.json(db.prepare('SELECT id,start_date,end_date,reason,status,admin_note,created_at,reviewed_at FROM dl_requests WHERE student_id=? ORDER BY created_at DESC').all(req.user.id)));
+app.get('/api/admin/dl-requests',auth('admin'),(req,res)=>res.json(db.prepare("SELECT d.*,s.nim,s.name FROM dl_requests d JOIN students s ON s.id=d.student_id ORDER BY CASE d.status WHEN 'pending' THEN 0 ELSE 1 END,d.created_at DESC").all()));
+app.patch('/api/admin/dl-requests/:id',auth('admin'),(req,res)=>{
+ const id=Number(req.params.id),{status,adminNote}=req.body||{};
+ if(!Number.isInteger(id)||!['pending','approved','rejected'].includes(status))return res.status(400).json({error:'Status pengajuan tidak valid.'});
+ const row=db.prepare('SELECT * FROM dl_requests WHERE id=?').get(id);if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+ const tx=db.transaction(()=>{db.prepare("UPDATE dl_requests SET status=?,admin_note=?,reviewed_at=CASE WHEN ?='pending' THEN NULL ELSE CURRENT_TIMESTAMP END WHERE id=?").run(status,typeof adminNote==='string'?adminNote.trim().slice(0,500):null,status,id);db.prepare('DELETE FROM approved_dl_days WHERE request_id=?').run(id);if(status==='approved'){let d=new Date(row.start_date+'T12:00:00Z'),end=new Date(row.end_date+'T12:00:00Z');for(;d<=end;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);db.prepare('INSERT OR REPLACE INTO approved_dl_days(student_id,work_date,request_id) VALUES(?,?,?)').run(row.student_id,date,id);}}});tx();
+ res.json({message:status==='approved'?'Dinas Luar disetujui dan disinkronkan ke kalender (DL).':status==='rejected'?'Pengajuan Dinas Luar ditolak.':'Pengajuan dikembalikan ke status menunggu.'});
+});
 
 const points = [
   { id: 1, name: 'Titik 1', lat: -6.253380747309959, lng: 106.80758682140858 },
@@ -236,7 +318,9 @@ app.post('/api/student/sick-leaves', auth('student'), (req, res) => {
   const overlap = db.prepare(
     "SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)"
   ).get(req.user.id, startDate, endDate);
-  if (overlap) return res.status(409).json({ error: 'Rentang tanggal bertabrakan dengan pengajuan izin sakit yang masih diproses atau sudah disetujui.' });
+  const annualOverlap = db.prepare("SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)").get(req.user.id,startDate,endDate);
+  const dlOverlap = db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)").get(req.user.id,startDate,endDate);
+  if (overlap || annualOverlap || dlOverlap) return res.status(409).json({ error: 'Rentang tanggal bertabrakan dengan pengajuan cuti atau dinas luar yang masih diproses atau sudah disetujui.' });
   const storedName = crypto.randomBytes(20).toString('hex') + ext;
   fs.writeFileSync(path.join(sickLeaveDir, storedName), buffer, { flag: 'wx' });
   try {
@@ -280,9 +364,9 @@ app.patch('/api/student/sick-leaves/:id', auth('student'), (req, res) => {
     "SELECT id FROM sick_leaves WHERE student_id=? AND id<>? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)"
   ).get(req.user.id, id, startDate, endDate);
 
-  if (overlap) {
-    return res.status(409).json({ error: 'Tanggal bertabrakan dengan pengajuan izin lainnya.' });
-  }
+  const annualOverlap = db.prepare("SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)").get(req.user.id,startDate,endDate);
+  const dlOverlap = db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date < ? OR start_date > ?)").get(req.user.id,startDate,endDate);
+  if (overlap || annualOverlap || dlOverlap) return res.status(409).json({ error: 'Tanggal bertabrakan dengan pengajuan izin, cuti, atau dinas luar lainnya.' });
 
   let newStoredName = null;
   let newFileName = row.file_name;
@@ -387,9 +471,16 @@ app.patch('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
     id
   );
 
-  res.json({
-    message: status === 'approved' ? 'Izin sakit disetujui.' : 'Izin sakit ditolak.'
-  });
+  db.prepare("DELETE FROM approved_leave_days WHERE source_type='sick' AND source_id=?").run(id);
+  if (status === 'approved') {
+    const sickRow = db.prepare('SELECT student_id,start_date,end_date FROM sick_leaves WHERE id=?').get(id);
+    const d = new Date(sickRow.start_date + 'T12:00:00Z');
+    const end = new Date(sickRow.end_date + 'T12:00:00Z');
+    for (; d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+      db.prepare("INSERT OR REPLACE INTO approved_leave_days(student_id,leave_date,leave_code,source_type,source_id) VALUES(?,?,'CS','sick',?)").run(sickRow.student_id,d.toISOString().slice(0,10),id);
+    }
+  }
+  res.json({ message: status === 'approved' ? 'Cuti Sakit disetujui dan disinkronkan ke kalender (CS).' : status === 'rejected' ? 'Cuti Sakit ditolak.' : 'Pengajuan dikembalikan ke status menunggu.' });
 });
 app.delete('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
   const id = Number(req.params.id);
@@ -411,6 +502,7 @@ app.delete('/api/admin/sick-leaves/:id', auth('admin'), (req, res) => {
       });
     }
 
+    db.prepare("DELETE FROM approved_leave_days WHERE source_type='sick' AND source_id=?").run(id);
     db.prepare(
       'DELETE FROM sick_leaves WHERE id=?'
     ).run(id);
@@ -447,6 +539,37 @@ app.get('/api/admin/sick-leaves/:id/file', auth('admin'), (req, res) => {
   res.setHeader('Content-Disposition', "inline; filename*=UTF-8''" + encodeURIComponent(row.file_name));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.sendFile(filePath);
+});
+
+// CUTI TAHUNAN (CT): dokumen pengajuan wajib dan hanya dapat diakses admin.
+const annualLeaveDir = path.join(__dirname, 'private', 'annual-leave');
+fs.mkdirSync(annualLeaveDir, { recursive: true });
+app.post('/api/student/annual-leaves', auth('student'), (req, res) => {
+  const { startDate, endDate, reason, fileName, mimeType, fileData } = req.body || {};
+  if (!validDate(startDate) || !validDate(endDate) || endDate < startDate) return res.status(400).json({error:'Tanggal cuti tidak valid.'});
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 1000) return res.status(400).json({error:'Alasan cuti wajib diisi.'});
+  if (typeof fileName !== 'string' || typeof fileData !== 'string') return res.status(400).json({error:'Bukti pengajuan cuti tahunan wajib dilampirkan.'});
+  const ext=path.extname(fileName).toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(sickMimeByExt,ext) || sickMimeByExt[ext]!==mimeType) return res.status(400).json({error:'Lampiran harus JPG, PNG, atau PDF.'});
+  const match=fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match || match[1]!==mimeType) return res.status(400).json({error:'Format lampiran tidak valid.'});
+  const buffer=Buffer.from(match[2],'base64');
+  if (!buffer.length || buffer.length>5*1024*1024) return res.status(400).json({error:'Ukuran lampiran maksimal 5 MB.'});
+  const overlap=db.prepare("SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+  const sickOverlap=db.prepare("SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+  const dlOverlap=db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+  if(overlap||sickOverlap||dlOverlap) return res.status(409).json({error:'Tanggal bertabrakan dengan pengajuan cuti/izin lain yang masih diproses atau disetujui.'});
+  const stored=crypto.randomBytes(20).toString('hex')+ext; fs.writeFileSync(path.join(annualLeaveDir,stored),buffer,{flag:'wx'});
+  try { const info=db.prepare('INSERT INTO annual_leaves (student_id,start_date,end_date,reason,file_name,stored_name,mime_type) VALUES (?,?,?,?,?,?,?)').run(req.user.id,startDate,endDate,reason.trim(),path.basename(fileName).slice(0,180),stored,mimeType); res.status(201).json({message:'Pengajuan Cuti Tahunan (CT) berhasil dikirim.',id:info.lastInsertRowid}); }
+  catch(e){try{fs.unlinkSync(path.join(annualLeaveDir,stored))}catch{}; console.error(e); res.status(500).json({error:'Gagal menyimpan pengajuan cuti tahunan.'});}
+});
+app.get('/api/student/annual-leaves', auth('student'), (req,res)=>res.json(db.prepare('SELECT id,start_date,end_date,reason,status,admin_note,created_at,reviewed_at,file_name FROM annual_leaves WHERE student_id=? ORDER BY created_at DESC').all(req.user.id)));
+app.get('/api/admin/annual-leaves', auth('admin'), (req,res)=>res.json(db.prepare('SELECT a.*,s.nim,s.name FROM annual_leaves a JOIN students s ON s.id=a.student_id ORDER BY CASE a.status WHEN \'pending\' THEN 0 ELSE 1 END,a.created_at DESC').all()));
+app.get('/api/admin/annual-leaves/:id/file', auth('admin'), (req,res)=>{const row=db.prepare('SELECT file_name,stored_name,mime_type FROM annual_leaves WHERE id=?').get(Number(req.params.id)); if(!row)return res.status(404).json({error:'Lampiran tidak ditemukan.'}); const f=path.join(annualLeaveDir,row.stored_name); if(!fs.existsSync(f))return res.status(404).json({error:'Berkas tidak ditemukan.'}); res.setHeader('Content-Type',row.mime_type);res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(row.file_name));res.setHeader('X-Content-Type-Options','nosniff');res.sendFile(f);});
+app.patch('/api/admin/annual-leaves/:id', auth('admin'), (req,res)=>{
+ const id=Number(req.params.id),{status,adminNote}=req.body||{}; if(!Number.isInteger(id)||!['pending','approved','rejected'].includes(status))return res.status(400).json({error:'Keputusan tidak valid.'});
+ const row=db.prepare('SELECT * FROM annual_leaves WHERE id=?').get(id);if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+ const tx=db.transaction(()=>{db.prepare('UPDATE annual_leaves SET status=?,admin_note=?,reviewed_at=CASE WHEN ?=\'pending\' THEN NULL ELSE CURRENT_TIMESTAMP END WHERE id=?').run(status,typeof adminNote==='string'?adminNote.trim().slice(0,500):null,status,id);db.prepare("DELETE FROM approved_leave_days WHERE source_type='annual' AND source_id=?").run(id);if(status==='approved'){let d=new Date(row.start_date+'T12:00:00Z'),end=new Date(row.end_date+'T12:00:00Z');for(;d<=end;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);db.prepare("INSERT OR REPLACE INTO approved_leave_days(student_id,leave_date,leave_code,source_type,source_id) VALUES(?,?,'CT','annual',?)").run(row.student_id,date,id);}}});tx();res.json({message:status==='approved'?'Cuti Tahunan disetujui dan disinkronkan ke kalender (CT).':status==='rejected'?'Cuti Tahunan ditolak.':'Pengajuan dikembalikan ke status menunggu.'});
 });
 
 app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, workStart, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00', timezone: 'Asia/Jakarta' }));
@@ -691,37 +814,58 @@ app.post('/api/attendance', auth('student'), (req, res) => {
 
   const now = new Date();
   const local = localDateTime(now);
-    const weekday = new Date(`${local.date}T12:00:00+07:00`).getDay();
-
-  const workdaySetting = db.prepare(`
-    SELECT enabled FROM workday_settings WHERE weekday=?
-  `).get(weekday);
-
-  if (!workdaySetting || !workdaySetting.enabled) {
-    return res.status(403).json({
-      error: 'Hari ini tidak diaktifkan sebagai hari kerja oleh admin.'
-    });
-  }
-
-  const holiday = db.prepare(`
-    SELECT holiday_date FROM holidays WHERE holiday_date=?
-  `).get(local.date);
-
-  if (holiday) {
-    return res.status(403).json({
-      error: 'Hari ini ditetapkan sebagai hari libur.'
-    });
-  }
-
-  const wfhAssignment = db.prepare(`
-    SELECT id FROM wfh_assignments
-    WHERE student_id=? AND assignment_date=?
+  const personalSchedule = db.prepare(`
+    SELECT schedule_type FROM student_schedules
+    WHERE student_id=? AND work_date=?
   `).get(req.user.id, local.date);
 
-  if (wfhAssignment) {
+  if (!personalSchedule) {
+    const weekday = new Date(`${local.date}T12:00:00+07:00`).getDay();
+    const workdaySetting = db.prepare(`
+      SELECT enabled FROM workday_settings WHERE weekday=?
+    `).get(weekday);
+
+    if (!workdaySetting || !workdaySetting.enabled) {
+      return res.status(403).json({
+        error: 'Belum ada jadwal WFO untuk Anda pada tanggal ini.'
+      });
+    }
+
+    const holiday = db.prepare(`
+      SELECT holiday_date FROM holidays WHERE holiday_date=?
+    `).get(local.date);
+
+    if (holiday) {
+      return res.status(403).json({
+        error: 'Tanggal ini ditetapkan sebagai hari libur.'
+      });
+    }
+  }
+
+  const approvedDL = db.prepare('SELECT work_date FROM approved_dl_days WHERE student_id=? AND work_date=?').get(req.user.id, local.date);
+  const approvedLeave = db.prepare('SELECT leave_code FROM approved_leave_days WHERE student_id=? AND leave_date=?').get(req.user.id,local.date);
+  if (approvedDL || (personalSchedule && personalSchedule.schedule_type==='DL')) return res.status(403).json({error:'Jadwal Anda hari ini Dinas Luar (DL). Presensi kantor tidak dibuka.'});
+  if (approvedLeave) return res.status(403).json({error:approvedLeave.leave_code==='CS'?'Anda sedang Cuti Sakit (CS). Presensi tidak dibuka.':'Anda sedang Cuti Tahunan (CT). Presensi tidak dibuka.'});
+
+  if (personalSchedule && personalSchedule.schedule_type !== 'WFO') {
     return res.status(403).json({
-      error: 'Anda mendapat jadwal WFH hari ini. Gunakan menu Presensi WFH.'
+      error: personalSchedule.schedule_type === 'WFH'
+        ? 'Jadwal Anda hari ini WFH. Gunakan menu Presensi WFH.'
+        : personalSchedule.schedule_type === 'DL' ? 'Jadwal Anda hari ini Dinas Luar (DL).' : 'Jadwal Anda hari ini OFF. Presensi tidak dibuka.'
     });
+  }
+
+  if (!personalSchedule) {
+    const wfhAssignment = db.prepare(`
+      SELECT id FROM wfh_assignments
+      WHERE student_id=? AND assignment_date=?
+    `).get(req.user.id, local.date);
+
+    if (wfhAssignment) {
+      return res.status(403).json({
+        error: 'Anda mendapat jadwal WFH hari ini. Gunakan menu Presensi WFH.'
+      });
+    }
   }
   if (type === 'masuk' && local.hourMinute < earliestCheckin) {
     return res.status(403).json({ error: `Presensi masuk dibuka mulai pukul ${earliestCheckin} WIB.` });
@@ -806,30 +950,18 @@ app.post('/api/student/wfh-attendance', auth('student'), (req, res) => {
   const now = new Date();
   const local = localDateTime(now);
 
+  const personalSchedule = db.prepare(`
+    SELECT schedule_type FROM student_schedules
+    WHERE student_id=? AND work_date=?
+  `).get(req.user.id, local.date);
+
   const assignment = db.prepare(`
     SELECT id FROM wfh_assignments
     WHERE student_id=? AND assignment_date=?
   `).get(req.user.id, local.date);
 
-  if (!assignment) {
-    return res.status(403).json({ error: 'Anda tidak mendapat penugasan WFH pada tanggal ini.' });
-  }
-
-  const weekday = new Date(`${local.date}T12:00:00+07:00`).getDay();
-  const workday = db.prepare(`
-    SELECT enabled FROM workday_settings WHERE weekday=?
-  `).get(weekday);
-
-  if (!workday || !workday.enabled) {
-    return res.status(403).json({ error: 'Hari ini tidak diaktifkan sebagai hari kerja.' });
-  }
-
-  const holiday = db.prepare(`
-    SELECT holiday_date FROM holidays WHERE holiday_date=?
-  `).get(local.date);
-
-  if (holiday) {
-    return res.status(403).json({ error: 'Hari ini ditetapkan sebagai hari libur.' });
+  if (!personalSchedule || personalSchedule.schedule_type !== 'WFH' || !assignment) {
+    return res.status(403).json({ error: 'Anda tidak mendapat jadwal WFH pada tanggal ini.' });
   }
 
   if (type === 'masuk') {
@@ -923,7 +1055,61 @@ app.get('/api/student/me', auth('student'), (req, res) => {
     day[row.type + 'Point'] = row.point_id;
   }
   const attendance = [...byDate.values()].map(day => ({ ...day, expected_checkout: day.masuk ? targetCheckout(day.attendance_date, day.masuk) : null, work_minutes: day.masuk && day.pulang ? actualEffectiveMinutes(day.attendance_date, day.masuk, day.pulang) : null, late: day.masuk ? isLate(day.masuk, deadline) : false }));
-  res.json({ user: { nim: req.user.nim, name: req.user.name }, attendance, schedule: { checkinDeadline: deadline, workStart, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00' } });
+  const wfhRows = db.prepare(`SELECT attendance_date, checkin_time, checkout_time, target_checkout FROM wfh_attendance WHERE student_id=? ORDER BY attendance_date DESC LIMIT 200`).all(req.user.id);
+  const wfhAttendance = wfhRows.map(row => {
+    const start = row.checkin_time && row.checkin_time < '07:00' ? '07:00' : row.checkin_time;
+    return { ...row, work_minutes: start && row.checkout_time ? minutesBetween(start, row.checkout_time) : null };
+  });
+  const local = localDateTime(new Date());
+  const todayScheduleBase = db.prepare('SELECT work_date, schedule_type FROM student_schedules WHERE student_id=? AND work_date=?').get(req.user.id, local.date) || null;
+  const todayDL = db.prepare('SELECT work_date FROM approved_dl_days WHERE student_id=? AND work_date=?').get(req.user.id,local.date);
+  const todayLeave = db.prepare('SELECT leave_code FROM approved_leave_days WHERE student_id=? AND leave_date=?').get(req.user.id,local.date);
+  const todaySchedule = todayDL ? {work_date:local.date,schedule_type:'DL'} : todayLeave ? {work_date:local.date,schedule_type:todayLeave.leave_code} : todayScheduleBase;
+  const upcomingSchedules = db.prepare(`SELECT work_date, schedule_type FROM student_schedules WHERE student_id=? AND work_date>=? UNION SELECT work_date,'DL' AS schedule_type FROM approved_dl_days WHERE student_id=? AND work_date>=? UNION SELECT leave_date AS work_date,leave_code AS schedule_type FROM approved_leave_days WHERE student_id=? AND leave_date>=? ORDER BY work_date LIMIT 90`).all(req.user.id,local.date,req.user.id,local.date,req.user.id,local.date).filter((r,i,a)=>a.findIndex(x=>x.work_date===r.work_date)===i).map(r=>({...r, schedule_type:db.prepare('SELECT work_date FROM approved_dl_days WHERE student_id=? AND work_date=?').get(req.user.id,r.work_date)?.work_date?'DL':(db.prepare('SELECT leave_code FROM approved_leave_days WHERE student_id=? AND leave_date=?').get(req.user.id,r.work_date)?.leave_code||r.schedule_type)}));
+  const approvedLeaveDays = db.prepare("SELECT leave_date, leave_code FROM approved_leave_days WHERE student_id=? AND leave_date>=? UNION ALL SELECT work_date AS leave_date, 'DL' AS leave_code FROM approved_dl_days WHERE student_id=? AND work_date>=? ORDER BY leave_date").all(req.user.id, local.date, req.user.id, local.date);
+  const todayWfoRows = db.prepare('SELECT type, local_time FROM attendance WHERE student_id=? AND attendance_date=?').all(req.user.id, local.date);
+  const todayWfo = Object.fromEntries(todayWfoRows.map(x => [x.type, x.local_time]));
+  const todayWfh = db.prepare('SELECT checkin_time, checkout_time, target_checkout FROM wfh_attendance WHERE student_id=? AND attendance_date=?').get(req.user.id, local.date) || null;
+  const todayAttendance = todaySchedule && todaySchedule.schedule_type === 'WFH' ? (todayWfh || {}) : todayWfo;
+  const targetCheckoutToday = todaySchedule && todaySchedule.schedule_type === 'WFH' ? (todayWfh?.target_checkout || null) : (todayWfo.masuk ? targetCheckout(local.date, todayWfo.masuk) : null);
+  res.json({ user: { nim: req.user.nim, name: req.user.name }, attendance, wfhAttendance, today: { date: local.date, time: local.hourMinute, scheduleType: todaySchedule?.schedule_type || 'WFO', checkin: todayAttendance.masuk || todayAttendance.checkin_time || null, checkout: todayAttendance.pulang || todayAttendance.checkout_time || null, targetCheckout: targetCheckoutToday, flexMinutes: todaySchedule?.schedule_type === 'WFH' ? 0 : dayRules(local.date).breakMinutes }, upcomingSchedules, approvedLeaveDays, schedule: { checkinDeadline: deadline, workStart, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00' } });
+});
+
+app.get('/api/admin/student-schedules', auth('admin'), (req, res) => {
+  const month = String(req.query.month || '');
+  if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ error: 'Bulan tidak valid.' });
+  const schedules = db.prepare(`
+    SELECT ss.id, ss.student_id, ss.work_date, ss.schedule_type, s.nim, s.name
+    FROM student_schedules ss JOIN students s ON s.id=ss.student_id
+    WHERE substr(ss.work_date,1,7)=?
+    ORDER BY ss.work_date, s.name
+  `).all(month);
+  const leaveDays = db.prepare(`SELECT a.student_id,a.leave_date,a.leave_code,s.nim,s.name FROM approved_leave_days a JOIN students s ON s.id=a.student_id WHERE substr(a.leave_date,1,7)=? UNION ALL SELECT d.student_id,d.work_date AS leave_date,'DL' AS leave_code,s.nim,s.name FROM approved_dl_days d JOIN students s ON s.id=d.student_id WHERE substr(d.work_date,1,7)=? ORDER BY leave_date,name`).all(month,month);
+  res.json({ schedules, leaveDays });
+});
+
+app.put('/api/admin/student-schedules/bulk', auth('admin'), (req, res) => {
+  const { studentIds, dates, scheduleType } = req.body || {};
+  const allowed = ['WFO', 'WFH', 'OFF', 'DL'];
+  if (!Array.isArray(studentIds) || !studentIds.length || !Array.isArray(dates) || !dates.length || !allowed.includes(scheduleType)) {
+    return res.status(400).json({ error: 'Pilih mahasiswa, tanggal, dan jenis jadwal.' });
+  }
+  if (studentIds.length > 300 || dates.length > 31 || !studentIds.every(x => Number.isInteger(Number(x)) && Number(x) > 0) || !dates.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x+'T00:00:00Z')))) {
+    return res.status(400).json({ error: 'Pilihan mahasiswa atau tanggal tidak valid.' });
+  }
+  const activeIds = new Set(db.prepare(`SELECT id FROM students WHERE active=1 AND id IN (${studentIds.map(() => '?').join(',')})`).all(...studentIds.map(Number)).map(x => x.id));
+  if (activeIds.size !== new Set(studentIds.map(Number)).size) return res.status(400).json({ error: 'Pastikan semua mahasiswa yang dipilih berstatus aktif.' });
+  const save = db.transaction(() => {
+    for (const studentId of [...new Set(studentIds.map(Number))]) {
+      for (const date of [...new Set(dates)]) {
+        db.prepare(`INSERT INTO student_schedules (student_id,work_date,schedule_type) VALUES (?,?,?) ON CONFLICT(student_id,work_date) DO UPDATE SET schedule_type=excluded.schedule_type, updated_at=CURRENT_TIMESTAMP`).run(studentId,date,scheduleType);
+        if (scheduleType === 'WFH') db.prepare('INSERT OR IGNORE INTO wfh_assignments (assignment_date,student_id) VALUES (?,?)').run(date,studentId);
+        else db.prepare('DELETE FROM wfh_assignments WHERE assignment_date=? AND student_id=?').run(date,studentId);
+      }
+    }
+  });
+  save();
+  res.json({ message: `Jadwal ${scheduleType} berhasil diterapkan pada ${new Set(studentIds).size} mahasiswa dan ${new Set(dates).size} tanggal.` });
 });
 
 app.post('/api/admin/students', auth('admin'), (req, res) => {
@@ -1050,24 +1236,14 @@ app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
         'SELECT stored_name FROM sick_leaves WHERE student_id=?'
       ).all(id).map(row => row.stored_name);
 
-      const attendance = db.prepare(
-        'DELETE FROM attendance WHERE student_id=?'
-      ).run(id);
+      const annualFiles = db.prepare('SELECT stored_name FROM annual_leaves WHERE student_id=?').all(id).map(row=>row.stored_name);
+      const attendance = db.prepare('DELETE FROM attendance WHERE student_id=?').run(id);
+      const sickLeaves = db.prepare('DELETE FROM sick_leaves WHERE student_id=?').run(id);
+      const annualLeaves = db.prepare('DELETE FROM annual_leaves WHERE student_id=?').run(id);
+      const dlRequests = db.prepare('DELETE FROM dl_requests WHERE student_id=?').run(id);
+      db.prepare('DELETE FROM students WHERE id=?').run(id);
 
-      const sickLeaves = db.prepare(
-        'DELETE FROM sick_leaves WHERE student_id=?'
-      ).run(id);
-
-      db.prepare(
-        'DELETE FROM students WHERE id=?'
-      ).run(id);
-
-      return {
-        student,
-        deletedAttendance: attendance.changes,
-        deletedSickLeaves: sickLeaves.changes,
-        files
-      };
+      return { student, deletedAttendance: attendance.changes, deletedSickLeaves: sickLeaves.changes, files, annualFiles, deletedAnnualLeaves:annualLeaves.changes, deletedDLRequests:dlRequests.changes };
     });
 
     const result = removeStudent(studentId);
@@ -1078,14 +1254,9 @@ app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
       });
     }
 
-    // Hapus berkas surat dokter milik mahasiswa
-    for (const file of result.files) {
-      try {
-        fs.unlinkSync(path.join(sickLeaveDir, path.basename(file)));
-      } catch (e) {
-        console.error('Gagal menghapus lampiran:', e);
-      }
-    }
+    // Hapus lampiran privat milik mahasiswa setelah catatan basis data dihapus.
+    for (const file of result.files) { try { fs.unlinkSync(path.join(sickLeaveDir,path.basename(file))); } catch (e) { if(e.code!=='ENOENT') console.error('Gagal menghapus lampiran CS:',e); } }
+    for (const file of result.annualFiles) { try { fs.unlinkSync(path.join(annualLeaveDir,path.basename(file))); } catch (e) { if(e.code!=='ENOENT') console.error('Gagal menghapus lampiran CT:',e); } }
 
     res.json({
       message: `Mahasiswa ${result.student.name} berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensi dan ${result.deletedSickLeaves} pengajuan izin sakit.`,
@@ -1146,7 +1317,9 @@ app.get('/api/admin/summary', auth('admin'), (req, res) => {
     WHERE l.status='approved' AND substr(l.start_date,1,7)<=? AND substr(l.end_date,1,7)>=?
     ORDER BY l.start_date,s.name
   `).all(month, month);
-  res.json({ month, sickLeaves, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
+  const annualLeaves = db.prepare(`SELECT a.id,a.start_date,a.end_date,a.reason,a.status,a.admin_note,s.nim,s.name FROM annual_leaves a JOIN students s ON s.id=a.student_id WHERE a.status='approved' AND substr(a.start_date,1,7)<=? AND substr(a.end_date,1,7)>=? ORDER BY a.start_date,s.name`).all(month,month);
+  const dlLeaves = db.prepare(`SELECT d.id,d.start_date,d.end_date,d.reason,d.status,d.admin_note,s.nim,s.name FROM dl_requests d JOIN students s ON s.id=d.student_id WHERE d.status='approved' AND substr(d.start_date,1,7)<=? AND substr(d.end_date,1,7)>=? ORDER BY d.start_date,s.name`).all(month,month);
+  res.json({ month, sickLeaves, annualLeaves, dlLeaves, earliestCheckin, workStart, deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00',
     students, days: daily,
     totals: { students: students.length, hadir: students.filter(r=>r.hari_hadir>0).length, attendanceDays: daily.filter(d=>d.masuk).length, terlambat: daily.filter(d=>d.late).length, completeDays: daily.filter(d=>d.workMinutes!==null && !d.short).length, shortDays: daily.filter(d=>d.short).length }
   });
