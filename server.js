@@ -153,7 +153,8 @@ CREATE TABLE IF NOT EXISTS dl_requests (
  id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL REFERENCES students(id),
  start_date TEXT NOT NULL, end_date TEXT NOT NULL, reason TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
- admin_note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
+ admin_note TEXT, file_name TEXT, stored_name TEXT, mime_type TEXT,
+created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_dl_requests_dates ON dl_requests(student_id,start_date,end_date);
 CREATE TABLE IF NOT EXISTS approved_dl_days (
@@ -197,6 +198,20 @@ if (!scheduleSql.includes("'DL'")) {
 
 const dlAttachmentDir = path.join(__dirname, 'private', 'dinas-luar');
 fs.mkdirSync(dlAttachmentDir, {recursive:true});
+const dlColumns = db.prepare('PRAGMA table_info(dl_requests)').all();
+const dlColumnNames = dlColumns.map(c => c.name);
+
+if (!dlColumnNames.includes('file_name')) {
+  db.exec('ALTER TABLE dl_requests ADD COLUMN file_name TEXT');
+}
+
+if (!dlColumnNames.includes('stored_name')) {
+  db.exec('ALTER TABLE dl_requests ADD COLUMN stored_name TEXT');
+}
+
+if (!dlColumnNames.includes('mime_type')) {
+  db.exec('ALTER TABLE dl_requests ADD COLUMN mime_type TEXT');
+}
 app.post('/api/student/dl-requests', auth('student'), (req,res)=>{
  const {startDate,endDate,reason}=req.body||{};
  if(!validDate(startDate)||!validDate(endDate)||endDate<startDate) return res.status(400).json({error:'Tanggal dinas luar tidak valid.'});
@@ -204,11 +219,75 @@ app.post('/api/student/dl-requests', auth('student'), (req,res)=>{
  const overlap=db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
  const leaveOverlap=db.prepare("SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?) UNION SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate,req.user.id,startDate,endDate);
  if(overlap||leaveOverlap)return res.status(409).json({error:'Tanggal bertabrakan dengan pengajuan lain yang masih diproses atau disetujui.'});
- const info=db.prepare('INSERT INTO dl_requests(student_id,start_date,end_date,reason) VALUES(?,?,?,?)').run(req.user.id,startDate,endDate,reason.trim());
- res.status(201).json({message:'Pengajuan Dinas Luar (DL) berhasil dikirim.',id:info.lastInsertRowid});
+const {fileName,mimeType,fileData}=req.body||{};
+
+if(typeof fileName!=='string'||!fileName.trim()||
+   !['image/jpeg','image/png','application/pdf'].includes(mimeType)||
+   typeof fileData!=='string'){
+  return res.status(400).json({error:'Dokumen pendukung wajib diunggah dalam format JPG, PNG, atau PDF.'});
+}
+
+const match=fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+if(!match||match[1]!==mimeType){
+  return res.status(400).json({error:'Format dokumen tidak valid.'});
+}
+
+const fileBuffer=Buffer.from(match[2],'base64');
+if(!fileBuffer.length||fileBuffer.length>5*1024*1024){
+  return res.status(400).json({error:'Ukuran dokumen maksimal 5 MB.'});
+}
+
+const storedName=crypto.randomBytes(20).toString('hex');
+fs.writeFileSync(path.join(dlAttachmentDir,storedName),fileBuffer);
+
+const info=db.prepare(`
+  INSERT INTO dl_requests
+  (student_id,start_date,end_date,reason,file_name,stored_name,mime_type)
+  VALUES(?,?,?,?,?,?,?)
+`).run(
+  req.user.id,startDate,endDate,reason.trim(),
+  path.basename(fileName),storedName,mimeType
+);
+
+res.status(201).json({
+  message:'Pengajuan Dinas Luar (DL) berhasil dikirim.',
+  id:info.lastInsertRowid
+});
 });
 app.get('/api/student/dl-requests',auth('student'),(req,res)=>res.json(db.prepare('SELECT id,start_date,end_date,reason,status,admin_note,created_at,reviewed_at FROM dl_requests WHERE student_id=? ORDER BY created_at DESC').all(req.user.id)));
 app.get('/api/admin/dl-requests',auth('admin'),(req,res)=>res.json(db.prepare("SELECT d.*,s.nim,s.name FROM dl_requests d JOIN students s ON s.id=d.student_id ORDER BY CASE d.status WHEN 'pending' THEN 0 ELSE 1 END,d.created_at DESC").all()));
+app.get('/api/admin/dl-requests/:id/file', auth('admin'), (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID pengajuan tidak valid.' });
+  }
+
+  const request = db.prepare(`
+    SELECT file_name, stored_name, mime_type
+    FROM dl_requests
+    WHERE id = ?
+  `).get(id);
+
+  if (!request || !request.stored_name) {
+    return res.status(404).json({ error: 'Dokumen tidak ditemukan.' });
+  }
+
+  const filePath = path.join(dlAttachmentDir, request.stored_name);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'File dokumen tidak ditemukan.' });
+  }
+
+  res.setHeader('Content-Type', request.mime_type);
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="${path.basename(request.file_name)}"`
+  );
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  res.sendFile(filePath);
+});
 app.patch('/api/admin/dl-requests/:id',auth('admin'),(req,res)=>{
  const id=Number(req.params.id),{status,adminNote}=req.body||{};
  if(!Number.isInteger(id)||!['pending','approved','rejected'].includes(status))return res.status(400).json({error:'Status pengajuan tidak valid.'});
