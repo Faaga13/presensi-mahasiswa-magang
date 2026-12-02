@@ -75,6 +75,7 @@ async function mulaiKamera(){
     await video.play();
     hasil.textContent='Kamera aktif.';
     document.getElementById('daftar').disabled=!siap;
+    document.getElementById('ujiLiveness').disabled=!siap;
   }catch(e){
     hasil.textContent='Kamera gagal dibuka: '+e.message;
   }
