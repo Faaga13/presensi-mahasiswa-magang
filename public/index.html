@@ -1190,8 +1190,7 @@ table button {
     <button class="student-menu-tile" onclick="openStudentCategory('history')"><span class="student-menu-icon" style="background:#e8f7ef">🕘</span><span><strong>Riwayat Presensi</strong><small>Lihat catatan kehadiran</small></span></button>
     <button class="student-menu-tile" onclick="openStudentCategory('schedule')"><span class="student-menu-icon" style="background:#f0eaff">📅</span><span><strong>Jadwal Magang</strong><small>Lihat jadwal WFO, WFH, OFF, DL</small></span></button>
     <button class="student-menu-tile" onclick="openStudentCategory('leave')"><span class="student-menu-icon" style="background:#fff0e5">📝</span><span><strong>Izin & Cuti</strong><small>Ajukan CT dan CS</small></span></button>
-    <button class="student-menu-tile" onclick="openStudentCategory('dinasluar')"><span class="student-menu-icon" style="background:#e8f2ff">🚗</span><span><strong>Dinas Luar (DL)</strong><small>Ajukan dan pantau dinas luar</small></span></button>
-  </div></div>
+      </div></div>
  </div>
 <div class="student-section-toolbar hidden" id="studentCategoryToolbar"><button class="secondary" onclick="showStudentHome()">← Beranda</button><h2 id="studentCategoryTitle">Menu</h2></div>
 
@@ -1360,11 +1359,14 @@ table button {
   <div class="sick-form-actions"><button onclick="submitAnnualLeave()">Kirim Pengajuan CT</button></div><div id="annualLeaveMsg"></div>
   <div class="sick-history"><h3>Riwayat Cuti Tahunan</h3><div id="annualLeaveHistory" class="muted">Memuat riwayat…</div></div>
 </div>
-<div class="card sick-leave-card student-feature-card" data-student-category="dinasluar" id="studentDLCard">
+<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentDLCard">
  <div class="section-heading"><div class="section-icon">🚗</div><div><div class="muted">LAYANAN MAHASISWA</div><h2>Pengajuan Dinas Luar (DL)</h2></div></div>
  <p class="muted">Ajukan dinas luar terlebih dahulu. Setelah disetujui admin, tanggal pengajuan akan tercatat sebagai DL pada kalender jadwal.</p>
  <div class="sick-form"><div><label for="dlStart">Tanggal mulai</label><input type="date" id="dlStart"></div><div><label for="dlEnd">Tanggal selesai</label><input type="date" id="dlEnd"></div></div>
  <label for="dlReason">Tujuan dan alasan dinas luar</label><textarea id="dlReason" maxlength="1000" rows="3" placeholder="Jelaskan tujuan kegiatan dinas luar"></textarea>
+  <label for="dlFile">Dokumen pendukung dinas luar (wajib)</label>
+<input type="file" id="dlFile" accept=".jpg,.jpeg,.png,.pdf" />
+<small class="muted">Format JPG, PNG, atau PDF. Ukuran maksimal mengikuti ketentuan server.</small>
  <div class="sick-form-actions"><button onclick="submitDLRequest()">Kirim Pengajuan DL</button></div><div id="dlStudentMsg"></div>
  <div class="sick-history"><h3>Riwayat Pengajuan Dinas Luar</h3><div id="dlStudentHistory" class="muted">Memuat riwayat…</div></div>
 </div>
@@ -2069,7 +2071,44 @@ function readFileAsDataURL(file){
   });
 }
 
-async function submitDLRequest(){try{const body={startDate:$('dlStart').value,endDate:$('dlEnd').value,reason:$('dlReason').value};if(!body.startDate||!body.endDate||!body.reason.trim())return msg('dlStudentMsg','Lengkapi tanggal dan tujuan dinas luar.','error');const d=await api('/api/student/dl-requests',{method:'POST',body:JSON.stringify(body)});msg('dlStudentMsg',d.message,'success');$('dlStart').value='';$('dlEnd').value='';$('dlReason').value='';await loadStudentDLRequests();}catch(e){msg('dlStudentMsg',e.message,'error');}}
+async function submitDLRequest(){
+  try{
+    const file=$('dlFile').files[0];
+    const body={
+      startDate:$('dlStart').value,
+      endDate:$('dlEnd').value,
+      reason:$('dlReason').value
+    };
+
+    if(!body.startDate||!body.endDate||!body.reason.trim())
+      return msg('dlStudentMsg','Lengkapi tanggal dan tujuan dinas luar.','error');
+
+    if(!file)
+      return msg('dlStudentMsg','Dokumen pendukung wajib diunggah.','error');
+
+    const allowed=['image/jpeg','image/png','application/pdf'];
+    if(!allowed.includes(file.type))
+      return msg('dlStudentMsg','Dokumen harus berupa JPG, PNG, atau PDF.','error');
+
+    body.fileName=file.name;
+    body.mimeType=file.type;
+    body.fileData=await readFileAsDataURL(file);
+
+    const d=await api('/api/student/dl-requests',{
+      method:'POST',
+      body:JSON.stringify(body)
+    });
+
+    msg('dlStudentMsg',d.message,'success');
+    $('dlStart').value='';
+    $('dlEnd').value='';
+    $('dlReason').value='';
+    $('dlFile').value='';
+    await loadStudentDLRequests();
+  }catch(e){
+    msg('dlStudentMsg',e.message,'error');
+  }
+}
 async function loadStudentDLRequests(){try{const rows=await api('/api/student/dl-requests');$('dlStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Tujuan</th><th>Status</th><th>Catatan admin</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan DL.';}catch(e){$('dlStudentHistory').textContent=e.message;}}
 async function loadAdminDLRequests(){try{const rows=await api('/api/admin/dl-requests');const month=$('dlFilterMonth')?.value||'',q=($('dlFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('dlAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{const actions=r.status==='pending'?`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewDLRequest(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewDLRequest(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${actions}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan DL sesuai filter.';}catch(e){$('dlAdminList').textContent=e.message;}}
 function resetDLFilters(){if($('dlFilterMonth'))$('dlFilterMonth').value='';if($('dlFilterName'))$('dlFilterName').value='';loadAdminDLRequests();}
