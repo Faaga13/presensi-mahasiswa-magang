@@ -1332,6 +1332,15 @@ table button {
   }
 }
 
+/* Sembunyikan banner dan kartu identitas setelah login */
+body:has(#studentApp:not(.hidden)) > header.top {
+  display: none !important;
+}
+
+#studentApp:not(.hidden) > .student-welcome {
+  display: none !important;
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
