@@ -1161,6 +1161,177 @@ table button {
   #studentScheduleList th,#studentScheduleList td,
   .student-feature-card th,.student-feature-card td { padding:10px 11px; }
 }
+  
+/* ===== DESAIN BARU PORTAL MAHASISWA ===== */
+.student-welcome {
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(16,43,78,.08);
+}
+
+.student-dashboard {
+  gap: 22px;
+}
+
+.student-topline h2 {
+  color: #173653;
+  letter-spacing: -.5px;
+}
+
+.student-clock {
+  background: #fff;
+  border: 1px solid #e1e9f2;
+  box-shadow: 0 5px 18px rgba(16,43,78,.05);
+}
+
+.student-today-card {
+  background: linear-gradient(135deg,#102b4e,#2869ad);
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(16,43,78,.13);
+}
+
+.student-status-card {
+  background: #fff;
+  border: 1px solid #e1e9f2;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(16,43,78,.05);
+}
+
+.student-status-cell {
+  background: #f7faff;
+  border: 1px solid #e3ebf4;
+  border-radius: 14px;
+  padding: 15px;
+}
+
+.student-status-cell:first-child {
+  border-top: 4px solid #2878c8;
+}
+
+.student-status-cell:last-child {
+  border-top: 4px solid #20a36b;
+}
+
+.student-status-cell strong {
+  font-size: 23px;
+}
+
+.student-countdown {
+  background: #eaf7ef;
+  border-radius: 14px;
+}
+
+.student-menu-tile {
+  border-radius: 17px;
+  box-shadow: 0 6px 18px rgba(16,43,78,.06);
+  transition: .2s;
+}
+
+.student-menu-tile:hover {
+  transform: translateY(-3px);
+}
+
+/* Kartu tombol presensi masuk dan pulang */
+.attendance-card {
+  border: 1px solid #e1e9f2;
+  border-top: 4px solid #2878c8;
+  border-radius: 18px;
+  box-shadow: 0 7px 22px rgba(16,43,78,.05);
+}
+
+.attendance-actions {
+  gap: 12px;
+}
+
+.attendance-actions button {
+  min-height: 58px;
+  border-radius: 13px;
+  font-weight: 700;
+}
+
+/* Navigasi bawah HP */
+.student-bottom-nav {
+  display: none;
+}
+
+@media(max-width:700px) {
+  body {
+    padding-bottom: 95px;
+  }
+
+  .student-welcome {
+    padding: 17px;
+  }
+
+  .student-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-menu-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .student-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    position: fixed;
+    z-index: 9999;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 8px 5px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(14px);
+    border: 1px solid #dfe7f0;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(15,39,67,.16);
+  }
+
+  .student-bottom-nav button {
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    color: #718096;
+    border: 0;
+    box-shadow: none;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .student-bottom-nav button span {
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .student-bottom-nav button.active {
+    color: #174f83;
+    background: #eaf3fc;
+    border-radius: 12px;
+  }
+
+  .student-section-toolbar {
+    position: sticky;
+    top: 8px;
+    z-index: 5;
+    background: white;
+    padding: 12px;
+    border-radius: 13px;
+  }
+}
+
+@media(max-width:390px) {
+  .student-bottom-nav button {
+    font-size: 9px;
+  }
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1406,6 +1577,33 @@ table button {
  <div class="sick-form-actions"><button onclick="submitDLRequest()">Kirim Pengajuan DL</button></div><div id="dlStudentMsg"></div>
  <div class="sick-history"><h3>Riwayat Pengajuan Dinas Luar</h3><div id="dlStudentHistory" class="muted">Memuat riwayat…</div></div>
 </div>
+
+<nav class="student-bottom-nav" id="studentBottomNav">
+  <button class="active" data-student-nav="home"
+    onclick="showStudentHome()">
+    <span>⌂</span>Beranda
+  </button>
+
+  <button data-student-nav="schedule"
+    onclick="openStudentCategory('schedule')">
+    <span>▦</span>Jadwal
+  </button>
+
+  <button data-student-nav="attendance"
+    onclick="openStudentCategory('attendance')">
+    <span>◉</span>Presensi
+  </button>
+
+  <button data-student-nav="leave"
+    onclick="openStudentCategory('leave')">
+    <span>✎</span>Pengajuan
+  </button>
+
+  <button data-student-nav="history"
+    onclick="openStudentCategory('history')">
+    <span>◷</span>Riwayat
+  </button>
+</nav>
 
 </section>
 
@@ -1866,8 +2064,57 @@ function updateStudentClock(today){
  if(!today||!today.targetCheckout||today.checkout){$('checkoutCountdown').textContent=today?.checkout?'Sudah selesai':'Menunggu presensi masuk';$('checkoutProgress').style.width=today?.checkout?'100%':'0%';return;}
  const [h,m]=today.targetCheckout.split(':').map(Number);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);const target=new Date(parts+'T'+today.targetCheckout+':00+07:00');const ms=target-now; if(ms<=0){$('checkoutCountdown').textContent='Target waktu pulang tercapai';$('checkoutProgress').style.width='100%';return;}const mins=Math.ceil(ms/60000);$('checkoutCountdown').textContent=Math.floor(mins/60)+' jam '+(mins%60)+' menit lagi';const check=today.checkin||'07:30';const [ch,cm]=check.split(':').map(Number);const start=new Date(parts+`T${String(ch).padStart(2,'0')}:${String(cm).padStart(2,'0')}:00+07:00`);const total=Math.max(1,target-start);const pct=Math.min(100,Math.max(0,((now-start)/total)*100));$('checkoutProgress').style.width=pct+'%';
 }
-function showStudentHome(){ $('studentDashboardHome').classList.remove('hidden');$('studentCategoryToolbar').classList.add('hidden');document.querySelectorAll('.student-feature-card').forEach(x=>x.classList.remove('active'));window.scrollTo({top:0,behavior:'smooth'});}
-function openStudentCategory(category){const titles={attendance:'Presensi',history:'Riwayat Presensi',schedule:'Jadwal Magang',leave:'Izin & Cuti',dinasluar:'Dinas Luar (DL)',location:'Panduan Lokasi'};$('studentDashboardHome').classList.add('hidden');$('studentCategoryToolbar').classList.remove('hidden');$('studentCategoryTitle').textContent=titles[category]||'Menu';document.querySelectorAll('.student-feature-card').forEach(x=>x.classList.toggle('active',x.dataset.studentCategory===category));window.scrollTo({top:0,behavior:'smooth'});if(category==='attendance')loadWFHStatus();}
+
+function setStudentNavActive(category) {
+  document.querySelectorAll('[data-student-nav]').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.dataset.studentNav === category
+    );
+  });
+}
+
+function showStudentHome() {
+  $('studentDashboardHome').classList.remove('hidden');
+  $('studentCategoryToolbar').classList.add('hidden');
+
+  document.querySelectorAll('.student-feature-card')
+    .forEach(card => card.classList.remove('active'));
+
+  setStudentNavActive('home');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+
+function openStudentCategory(category) {
+  const titles = {
+    attendance: 'Presensi',
+    history: 'Riwayat Presensi',
+    schedule: 'Jadwal Magang',
+    leave: 'Izin & Cuti',
+    dinasluar: 'Dinas Luar (DL)',
+    location: 'Panduan Lokasi'
+  };
+
+  $('studentDashboardHome').classList.add('hidden');
+  $('studentCategoryToolbar').classList.remove('hidden');
+  $('studentCategoryTitle').textContent = titles[category] || 'Menu';
+
+  document.querySelectorAll('.student-feature-card').forEach(card => {
+    card.classList.toggle(
+      'active',
+      card.dataset.studentCategory === category
+    );
+  });
+
+  setStudentNavActive(category);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (category === 'attendance') {
+    loadWFHStatus();
+  }
+}
+
 
 function distanceMeters(a,b){
  const rad=x=>x*Math.PI/180, R=6371000;
