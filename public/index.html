@@ -1498,6 +1498,24 @@ body:has(#studentApp:not(.hidden)) > header.top {
   .student-status-main { grid-template-columns:1fr 1fr; }
 }
 
+
+/* REVISI DASHBOARD RINGKAS */
+.student-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px!important;min-height:100px;}
+.student-hero-brand{gap:9px;flex:0 0 auto}
+.student-hero-logo{width:42px;height:42px}
+.student-hero-content{flex:1;min-width:0}
+.student-hero-content h2{margin:0!important;font-size:21px!important}
+.student-hero-logout{flex:0 0 auto;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.student-hero-logout:hover{background:rgba(255,255,255,.25)}
+.student-bottom-nav{padding:8px 7px!important;backdrop-filter:blur(12px)}
+.student-bottom-nav button{font-size:10px!important;font-weight:700}
+.student-bottom-nav button span{font-size:22px!important;font-family:system-ui,sans-serif}
+#studentApp{padding-bottom:105px}
+#refreshStudentLocation{min-width:190px}
+.student-dot{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#1769d2;box-shadow:0 0 0 7px rgba(23,105,210,.2)}
+@media(max-width:600px){.student-hero{flex-wrap:wrap;align-items:center;padding:15px!important}.student-hero-brand{width:100%}.student-hero-content{flex:1 1 100%}.student-hero-content h2{font-size:19px!important}.student-hero-logout{position:absolute;right:14px;top:15px}.student-hero-brand{padding-right:95px}}
+
+.leave-submenu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}.leave-submenu-card{border:1px solid #e4ebf3;border-radius:18px}.leave-submenu-grid .student-menu-tile,.leave-submenu-grid .admin-category-tile{width:100%;min-height:82px}.leave-submenu-grid .admin-category-tile{display:flex;align-items:center;min-height:90px}@media(max-width:600px){.leave-submenu-grid{grid-template-columns:1fr}.leave-submenu-grid .student-menu-tile{min-height:74px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1539,7 +1557,7 @@ body:has(#studentApp:not(.hidden)) > header.top {
 
 <section id="studentApp" class="hidden">
 
-<div class="card student-welcome">
+<div class="card student-welcome hidden">
   <div>
     <div class="muted">PORTAL MAHASISWA · PRESENSI MAGANG</div>
     <h2 id="studentName">Mahasiswa</h2>
@@ -1566,18 +1584,13 @@ body:has(#studentApp:not(.hidden)) > header.top {
     </div>
 
     <div class="student-hero-content">
-      <div class="student-hero-greeting">PORTAL MAHASISWA MAGANG</div>
       <h2>Halo, <span id="studentGreetingName">Mahasiswa</span> 👋</h2>
-      <p>Pantau jadwal dan presensi magang Anda.</p>
       <div class="student-hero-nim">
         Nomor Induk Mahasiswa: <span id="studentNimHero">-</span>
       </div>
     </div>
 
-    <div class="student-hero-clock">
-      <span id="studentTodayDate">Memuat tanggal…</span>
-      <strong id="studentLiveClock">--:--:-- WIB</strong>
-    </div>
+    <button class="student-hero-logout" onclick="logout()" title="Keluar" aria-label="Keluar">⏻ Keluar</button>
   </div>
 
   <div class="student-overview-grid">
@@ -1702,7 +1715,15 @@ body:has(#studentApp:not(.hidden)) > header.top {
 </div>
 
 
-<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentSickLeaveCard">
+<div class="card student-feature-card leave-submenu-card" data-student-category="leave" id="studentLeaveHub">
+ <h2>Pengajuan Izin & Cuti</h2><p class="muted">Pilih jenis pengajuan yang ingin dibuka.</p>
+ <div class="leave-submenu-grid">
+  <button class="student-menu-tile" onclick="openStudentSubcategory('leave-cs')"><span class="student-menu-icon">🏥</span><span><strong>Cuti Sakit (CS)</strong><small>Pengajuan dan riwayat cuti sakit</small></span></button>
+  <button class="student-menu-tile" onclick="openStudentSubcategory('leave-ct')"><span class="student-menu-icon">🌿</span><span><strong>Cuti Tahunan (CT)</strong><small>Pengajuan dan riwayat cuti tahunan</small></span></button>
+  <button class="student-menu-tile" onclick="openStudentSubcategory('leave-dl')"><span class="student-menu-icon">🚗</span><span><strong>Dinas Luar (DL)</strong><small>Pengajuan dan riwayat dinas luar</small></span></button>
+ </div>
+</div>
+<div class="card sick-leave-card student-feature-card" data-student-category="leave-cs" id="studentSickLeaveCard">
   <div class="section-heading">
     <div class="section-icon">🏥</div>
     <div>
@@ -1751,7 +1772,7 @@ body:has(#studentApp:not(.hidden)) > header.top {
   </div>
 </div>
 
-<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentAnnualLeaveCard">
+<div class="card sick-leave-card student-feature-card" data-student-category="leave-ct" id="studentAnnualLeaveCard">
   <div class="section-heading"><div class="section-icon">🌿</div><div><div class="muted">LAYANAN MAHASISWA</div><h2>Pengajuan Cuti Tahunan (CT)</h2></div></div>
   <p class="muted">Ajukan cuti tahunan dengan tanggal dan alasan yang jelas. Bukti pengajuan wajib dilampirkan. Setelah disetujui admin, tanggal akan tercatat sebagai CT pada kalender jadwal.</p>
   <div class="sick-form"><div><label for="annualStart">Tanggal mulai cuti</label><input type="date" id="annualStart"></div><div><label for="annualEnd">Tanggal selesai cuti</label><input type="date" id="annualEnd"></div></div>
@@ -1760,7 +1781,7 @@ body:has(#studentApp:not(.hidden)) > header.top {
   <div id="annualEditInfo" class="muted"></div><div class="sick-form-actions"><button id="annualSubmitBtn" onclick="submitAnnualLeave()">Kirim Pengajuan CT</button><button type="button" id="annualCancelEditBtn" class="secondary hidden" onclick="cancelAnnualLeaveEdit()">Batal edit</button></div><div id="annualLeaveMsg"></div>
   <div class="sick-history"><h3>Riwayat Cuti Tahunan</h3><div id="annualLeaveHistory" class="muted">Memuat riwayat…</div></div>
 </div>
-<div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentDLCard">
+<div class="card sick-leave-card student-feature-card" data-student-category="leave-dl" id="studentDLCard">
  <div class="section-heading"><div class="section-icon">🚗</div><div><div class="muted">LAYANAN MAHASISWA</div><h2>Pengajuan Dinas Luar (DL)</h2></div></div>
  <p class="muted">Ajukan dinas luar terlebih dahulu. Setelah disetujui admin, tanggal pengajuan akan tercatat sebagai DL pada kalender jadwal.</p>
  <div class="sick-form"><div><label for="dlStart">Tanggal mulai</label><input type="date" id="dlStart"></div><div><label for="dlEnd">Tanggal selesai</label><input type="date" id="dlEnd"></div></div>
@@ -1783,12 +1804,12 @@ body:has(#studentApp:not(.hidden)) > header.top {
 
   <button data-student-nav="attendance"
     onclick="openStudentCategory('attendance')">
-    <span>◉</span>Presensi
+    <span>◎</span>Presensi
   </button>
 
   <button data-student-nav="leave"
     onclick="openStudentCategory('leave')">
-    <span>✎</span>Pengajuan
+    <span>▤</span>Pengajuan
   </button>
 
   <button data-student-nav="history"
@@ -1986,7 +2007,15 @@ body:has(#studentApp:not(.hidden)) > header.top {
 </div>
 
 
-<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminSickLeaveCard">
+<div class="card admin-feature-card leave-submenu-card" data-admin-category="leave" id="adminLeaveHub">
+ <h2>Persetujuan Izin & Cuti</h2><p class="muted">Pilih jenis pengajuan untuk ditinjau.</p>
+ <div class="leave-submenu-grid">
+  <button class="admin-category-tile" onclick="openAdminSubcategory('leave-cs')"><span class="admin-category-icon">🏥</span><span><strong>Cuti Sakit (CS)</strong><small>Periksa surat dokter dan keputusan pengajuan</small></span></button>
+  <button class="admin-category-tile" onclick="openAdminSubcategory('leave-ct')"><span class="admin-category-icon">🌿</span><span><strong>Cuti Tahunan (CT)</strong><small>Periksa bukti dan keputusan cuti tahunan</small></span></button>
+  <button class="admin-category-tile" onclick="openAdminSubcategory('leave-dl')"><span class="admin-category-icon">🚗</span><span><strong>Dinas Luar (DL)</strong><small>Periksa dan proses pengajuan dinas luar</small></span></button>
+ </div>
+</div>
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave-cs" id="adminSickLeaveCard">
   <div class="section-heading">
     <div class="section-icon">🏥</div>
     <div>
@@ -2015,13 +2044,13 @@ body:has(#studentApp:not(.hidden)) > header.top {
 
   <div id="sickAdminList">Memuat pengajuan…</div>
 </div>
-<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminAnnualLeaveCard">
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave-ct" id="adminAnnualLeaveCard">
   <div class="section-heading"><div class="section-icon">🌿</div><div><div class="muted">VERIFIKASI DOKUMEN</div><h2>Persetujuan Cuti Tahunan (CT)</h2></div></div>
   <p class="muted">Periksa bukti pengajuan dan setujui atau tolak cuti tahunan. Cuti yang disetujui otomatis ditandai CT pada kalender mahasiswa.</p>
   <div class="sick-admin-filters"><div><label for="annualFilterMonth">Filter Bulan</label><input type="month" id="annualFilterMonth" onchange="loadAdminAnnualLeaves()"></div><div><label for="annualFilterName">Cari Nama / NIM</label><input id="annualFilterName" placeholder="Ketik nama atau NIM" oninput="loadAdminAnnualLeaves()"></div><button class="secondary" onclick="resetAnnualLeaveFilters()">Reset Filter</button></div>
   <div id="annualLeaveAdminList">Memuat pengajuan cuti tahunan…</div>
 </div>
-<div class="card admin-sick-card admin-feature-card" data-admin-category="leave" id="adminDLCard">
+<div class="card admin-sick-card admin-feature-card" data-admin-category="leave-dl" id="adminDLCard">
  <div class="section-heading"><div class="section-icon">🚗</div><div><div class="muted">VERIFIKASI PENGAJUAN</div><h2>Persetujuan Dinas Luar (DL)</h2></div></div>
  <div class="sick-admin-filters"><div><label for="dlFilterMonth">Filter Bulan</label><input type="month" id="dlFilterMonth" onchange="loadAdminDLRequests()"></div><div><label for="dlFilterName">Cari Nama / NIM</label><input id="dlFilterName" placeholder="Ketik nama atau NIM" oninput="loadAdminDLRequests()"></div><button class="secondary" onclick="resetDLFilters()">Reset Filter</button></div>
  <div id="dlAdminList">Memuat pengajuan dinas luar…</div>
@@ -2075,13 +2104,18 @@ function showAdminHome(){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openAdminCategory(category){
-  const titles={schedule:'Jadwal Magang',students:'Data Mahasiswa',attendance:'Presensi & Laporan',leave:'Persetujuan Cuti',locations:'Lokasi Presensi'};
-  $('adminCategoryHome').classList.add('hidden');
-  $('adminCategoryToolbar').classList.remove('hidden');
-  $('adminCategoryTitle').textContent=titles[category]||'Menu';
-  document.querySelectorAll('.admin-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.adminCategory===category));
-  window.scrollTo({top:0,behavior:'smooth'});
+ const titles={schedule:'Jadwal Magang',students:'Data Mahasiswa',attendance:'Presensi & Laporan',leave:'Persetujuan Izin & Cuti',locations:'Lokasi Presensi'};
+ $('adminCategoryHome').classList.add('hidden');$('adminCategoryToolbar').classList.remove('hidden');$('adminCategoryTitle').textContent=titles[category]||'Menu';
+ document.querySelectorAll('.admin-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.adminCategory===category));
+ window.scrollTo({top:0,behavior:'smooth'});
 }
+function openAdminSubcategory(category){
+ const titles={'leave-cs':'Persetujuan Cuti Sakit (CS)','leave-ct':'Persetujuan Cuti Tahunan (CT)','leave-dl':'Persetujuan Dinas Luar (DL)'};
+ $('adminCategoryHome').classList.add('hidden');$('adminCategoryToolbar').classList.remove('hidden');$('adminCategoryTitle').textContent=titles[category]||'Persetujuan';
+ document.querySelectorAll('.admin-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.adminCategory===category));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
 
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -2280,33 +2314,21 @@ function showStudentHome() {
 
 
 function openStudentCategory(category) {
-  const titles = {
-    attendance: 'Presensi',
-    history: 'Riwayat Presensi',
-    schedule: 'Jadwal Magang',
-    leave: 'Izin & Cuti',
-    dinasluar: 'Dinas Luar (DL)',
-    location: 'Panduan Lokasi'
-  };
-
+  const titles = {attendance:'Presensi',history:'Riwayat Presensi',schedule:'Jadwal Magang',leave:'Pengajuan Izin & Cuti'};
   $('studentDashboardHome').classList.add('hidden');
   $('studentCategoryToolbar').classList.remove('hidden');
-  $('studentCategoryTitle').textContent = titles[category] || 'Menu';
-
-  document.querySelectorAll('.student-feature-card').forEach(card => {
-    card.classList.toggle(
-      'active',
-      card.dataset.studentCategory === category
-    );
-  });
-
-  setStudentNavActive(category);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  if (category === 'attendance') {
-    loadWFHStatus();
-  }
+  $('studentCategoryTitle').textContent=titles[category]||'Menu';
+  document.querySelectorAll('.student-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.studentCategory===category));
+  setStudentNavActive(category);window.scrollTo({top:0,behavior:'smooth'});
+  if(category==='attendance')loadWFHStatus();
 }
+function openStudentSubcategory(category){
+ const titles={'leave-cs':'Cuti Sakit (CS)','leave-ct':'Cuti Tahunan (CT)','leave-dl':'Dinas Luar (DL)'};
+ $('studentDashboardHome').classList.add('hidden');$('studentCategoryToolbar').classList.remove('hidden');$('studentCategoryTitle').textContent=titles[category]||'Pengajuan';
+ document.querySelectorAll('.student-feature-card').forEach(card=>card.classList.toggle('active',card.dataset.studentCategory===category));
+ setStudentNavActive('leave');window.scrollTo({top:0,behavior:'smooth'});
+}
+
 
 
 function distanceMeters(a,b){
@@ -2357,13 +2379,14 @@ async function refreshStudentLocation(){
   const youIcon=L.divIcon({className:'',html:'<div class="student-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]});
   L.marker(here,{icon:youIcon}).addTo(studentGuideLayers).bindPopup('<b>Posisi HP Anda</b><br>Akurasi GPS: '+Math.round(pos.accuracy)+' m').openPopup();
   L.circle(here,{radius:Math.max(5,Math.min(pos.accuracy||10,100)),color:'#1769d2',weight:1,fillColor:'#1769d2',fillOpacity:.12,dashArray:'4 5'}).addTo(studentGuideLayers);
-  studentGuideMap.fitBounds(L.latLngBounds(bounds).pad(.12),{maxZoom:17});
+  studentGuideMap.invalidateSize();
+  studentGuideMap.setView(here,18,{animate:true});
   const inside=nearestDist<=studentGuideConfig.radiusMeters;
   $('studentLocationInfo').innerHTML='<b>'+(inside?'Anda berada dalam radius presensi.':'Anda berada di luar radius presensi.')+'</b><br>Titik terdekat: '+esc(nearest.name)+' · Jarak '+Math.round(nearestDist)+' meter<br>Akurasi GPS: '+Math.round(pos.accuracy)+' meter · Batas '+studentGuideConfig.radiusMeters+' meter';
   $('studentLocationInfo').className='notice '+(inside?'success':'error');
-  setTimeout(()=>studentGuideMap.invalidateSize(),150);
+  setTimeout(()=>{studentGuideMap.invalidateSize();studentGuideMap.setView(here,18,{animate:true});},80);
  }catch(e){$('studentLocationInfo').textContent=e.message;$('studentLocationInfo').className='notice error'}
- finally{btn.disabled=false}
+ finally{btn.disabled=false;btn.textContent='⌖ Perbarui Posisi Saya'}
 }
 async function startScan(type){scanType=type;if(!('BarcodeDetector'in window)){msg('studentMsg','Browser ini belum mendukung pemindaian QR otomatis. Gunakan Chrome Android terbaru.','error');return}try{detector=new BarcodeDetector({formats:['qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('scanVideo').srcObject=stream;await $('scanVideo').play();$('scanArea').classList.remove('hidden');$('scanLabel').textContent='Arahkan kamera ke QR presensi untuk '+type+'.';scanActive=true;scanLoop()}catch(e){msg('studentMsg','Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan aplikasi menggunakan HTTPS. '+e.message,'error')}}
 async function scanLoop(){if(!scanActive)return;try{const codes=await detector.detect($('scanVideo'));if(codes.length&&codes[0].rawValue){scanActive=false;const qrToken=codes[0].rawValue;stopScan();await submitAttendance(qrToken);return}}catch(e){}requestAnimationFrame(scanLoop)}
