@@ -1709,9 +1709,141 @@ async function loadHistory(){
       : '<div class="history-empty">Belum ada riwayat presensi. Riwayat akan muncul di sini setelah Anda melakukan presensi.</div>';
     renderStudentToday(d);
     const personalDayMap=new Map();(d.upcomingSchedules||[]).forEach(x=>personalDayMap.set(x.work_date,{date:x.work_date,code:x.schedule_type}));(d.approvedLeaveDays||[]).forEach(x=>personalDayMap.set(x.leave_date,{date:x.leave_date,code:x.leave_code}));const personalDays=Array.from(personalDayMap.values()).sort((a,b)=>a.date.localeCompare(b.date));
-    $('studentScheduleList').innerHTML=personalDays.length?`<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>Jadwal</th></tr></thead><tbody>${personalDays.map(x=>`<tr><td>${esc(x.date)}</td><td><span class="history-type">${esc(x.code)}</span></td></tr>`).join('')}</tbody></table></div>`:'Jadwal individual belum ditetapkan admin.';
+    renderStudentScheduleCalendar(personalDays);
   }catch(e){$('history').textContent=e.message;}
 }
+  
+function renderStudentScheduleCalendar(personalDays){
+ const container=$('studentScheduleList');
+ const scheduleMap=new Map(personalDays.map(x=>[x.date,x.code]));
+ const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'}));
+ let month=new Date(today.getFullYear(),today.getMonth(),1);
+ let selectedDate=personalDays.find(x=>x.date.startsWith(
+   `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`
+ ))?.date || [
+   today.getFullYear(),
+   String(today.getMonth()+1).padStart(2,'0'),
+   String(today.getDate()).padStart(2,'0')
+ ].join('-');
+
+ const colors={
+   WFO:'#D9F2E2',
+   WFH:'#DCEBFF',
+   DL:'#FFE9C7',
+   OFF:'#EEEEEE'
+ };
+
+ function draw(){
+   const year=month.getFullYear();
+   const m=month.getMonth();
+   const monthName=month.toLocaleDateString('id-ID',{
+     month:'long',year:'numeric'
+   });
+   const firstDay=(new Date(year,m,1).getDay()+6)%7;
+   const totalDays=new Date(year,m+1,0).getDate();
+
+   let cells='';
+   for(let i=0;i<firstDay;i++){
+     cells+='<div></div>';
+   }
+
+   for(let day=1;day<=totalDays;day++){
+     const date=`${year}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+     const code=scheduleMap.get(date);
+     const selected=date===selectedDate;
+     const isToday=date===today.toLocaleDateString('en-CA',{
+       timeZone:'Asia/Jakarta'
+     });
+
+     cells+=`
+       <button type="button" data-date="${date}"
+         style="min-height:65px;border-radius:10px;
+         border:${selected?'3px solid #2563EB':'1px solid #D1D5DB'};
+         background:${code?colors[code]||'#EEEEEE':'#FFFFFF'};
+         color:#172033;padding:5px 2px;
+         display:flex;flex-direction:column;align-items:center;
+         justify-content:center;gap:5px;cursor:pointer;
+         font-size:16px;font-weight:700;">
+         <span>${day}${isToday?' •':''}</span>
+         ${code?`<span style="font-size:11px;font-weight:800">${esc(code)}</span>`:''}
+       </button>`;
+   }
+
+   const selectedCode=scheduleMap.get(selectedDate);
+   const detailDate=new Date(selectedDate+'T12:00:00');
+   const detailLabel=detailDate.toLocaleDateString('id-ID',{
+     weekday:'long',day:'numeric',month:'long',year:'numeric'
+   });
+
+   container.innerHTML=`
+     <div style="background:#fff;border:1px solid #DDE2E8;
+       border-radius:16px;padding:14px;color:#172033;">
+       <div style="display:flex;align-items:center;
+         justify-content:space-between;margin-bottom:16px;">
+         <button type="button" id="schedulePrev"
+           style="padding:8px 14px;border:1px solid #CBD5E1;
+           border-radius:8px;background:#fff;font-size:18px;">‹</button>
+         <strong style="font-size:19px;text-transform:capitalize;">
+           ${monthName}
+         </strong>
+         <button type="button" id="scheduleNext"
+           style="padding:8px 14px;border:1px solid #CBD5E1;
+           border-radius:8px;background:#fff;font-size:18px;">›</button>
+       </div>
+
+       <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+         gap:5px;text-align:center;margin-bottom:7px;">
+         ${['SEN','SEL','RAB','KAM','JUM','SAB','MIN'].map(x=>
+           `<div style="font-size:11px;font-weight:800;color:#334155">${x}</div>`
+         ).join('')}
+       </div>
+
+       <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;">
+         ${cells}
+       </div>
+
+       <div style="display:flex;flex-wrap:wrap;gap:10px;
+         margin-top:16px;font-size:12px;font-weight:800;">
+         ${Object.entries(colors).map(([code,color])=>
+           `<span style="display:flex;align-items:center;gap:5px">
+             <i style="width:13px;height:13px;border-radius:4px;
+             background:${color};border:1px solid #CBD5E1"></i>${code}
+           </span>`
+         ).join('')}
+       </div>
+
+       <div style="margin-top:18px;padding:14px;
+         background:#F8FAFC;border:1px solid #DDE2E8;border-radius:12px;">
+         <div style="font-size:17px;font-weight:800;margin-bottom:8px;">
+           ${detailLabel}
+         </div>
+         <div style="font-size:15px;font-weight:700;">
+           ${selectedCode
+             ? `Jadwal: ${esc(selectedCode)}`
+             : 'Belum ada jadwal yang ditetapkan untuk tanggal ini.'}
+         </div>
+       </div>
+     </div>`;
+
+   container.querySelector('#schedulePrev').onclick=()=>{
+     month=new Date(year,m-1,1);
+     draw();
+   };
+   container.querySelector('#scheduleNext').onclick=()=>{
+     month=new Date(year,m+1,1);
+     draw();
+   };
+   container.querySelectorAll('[data-date]').forEach(btn=>{
+     btn.onclick=()=>{
+       selectedDate=btn.dataset.date;
+       draw();
+     };
+   });
+ }
+
+ draw();
+}
+
 function renderStudentToday(d){
  const t=d.today||{}; const date=new Date(t.date+'T12:00:00+07:00');
  $('studentGreetingName').textContent=d.user?.name||'Mahasiswa';
