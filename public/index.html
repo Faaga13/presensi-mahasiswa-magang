@@ -2436,6 +2436,7 @@ function cancelSickLeaveEdit(){
   $('sickEditInfo').textContent='';
 }
 
+
 async function loadAdminSickLeaves(){
   try{
     const rows=await api('/api/admin/sick-leaves');
@@ -2443,44 +2444,49 @@ async function loadAdminSickLeaves(){
     const name=$('sickFilterName').value.trim().toLowerCase();
 
     const filtered=rows.filter(r=>{
-      const matchName=!name||String(r.name||'').toLowerCase().includes(name);
+      const matchName=!name||
+        (r.name+' '+r.nim).toLowerCase().includes(name);
 
-      let matchMonth=true;
-      if(month){
-        const firstDay=month+'-01';
-        const year=Number(month.slice(0,4));
-        const monthNumber=Number(month.slice(5,7));
-        const lastDay=year+'-'+String(monthNumber).padStart(2,'0')+'-'+
-          String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
-
-        matchMonth=r.start_date<=lastDay&&r.end_date>=firstDay;
-      }
+      const matchMonth=!month||
+        (r.start_date<=month+'-31'&&r.end_date>=month+'-01');
 
       return matchName&&matchMonth;
     });
 
     $('sickAdminList').innerHTML=filtered.length
-      ?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th>Keputusan / Hapus</th></tr>'+
-      filtered.map(r=>{
-        let actions='';
+      ?'<div style="overflow:auto"><table><tr>'+
+       '<th>Mahasiswa</th><th>Periode</th><th>Alasan</th>'+
+       '<th>Bukti</th><th>Status</th><th>Aksi</th></tr>'+
+       filtered.map(r=>{
+         let actions='';
 
-        if(r.status==='pending'){
-          actions='<button onclick="reviewSickLeave('+r.id+',\'approved\')">Setujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Tolak</button>';
-        }else if(r.status==='approved'){
-          actions='<button class="secondary" onclick="reviewSickLeave('+r.id+',\'rejected\')">Ubah jadi ditolak</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'pending\')">Kembalikan ke menunggu</button>';
-        }else{
-          actions='<button onclick="reviewSickLeave('+r.id+',\'approved\')">Ubah jadi disetujui</button> <button class="secondary" onclick="reviewSickLeave('+r.id+',\'pending\')">Kembalikan ke menunggu</button>';
-        }
+         if(r.status==='pending'){
+           actions=`<button onclick="reviewSickLeave(${r.id},'approved')">Setujui</button>
+           <button class="secondary" onclick="reviewSickLeave(${r.id},'rejected')">Tolak</button>`;
+         }else if(r.status==='approved'){
+           actions=`<button class="secondary" onclick="reviewSickLeave(${r.id},'pending')">Batalkan persetujuan</button>`;
+         }else{
+           actions=`<button onclick="reviewSickLeave(${r.id},'approved')">Setujui</button>`;
+         }
 
-        actions+=' <button class="secondary" onclick="deleteSickLeave('+r.id+')">Hapus</button>';
+         actions+=` <button class="danger" onclick="deleteSickLeave(${r.id})">Hapus</button>`;
 
-        return '<tr><td>'+esc(r.name)+' ('+esc(r.nim)+')</td><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td><button class="secondary" onclick="viewSickLeaveFile('+r.id+')">Lihat surat</button></td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+actions+'</td></tr>';
-      }).join('')+'</table></div>'
-      :'Tidak ada pengajuan yang sesuai dengan filter.';
+         return `<tr>
+           <td>${esc(r.name)} (${esc(r.nim)})</td>
+           <td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td>
+           <td>${esc(r.reason)}</td>
+           <td><button class="secondary" onclick="viewSickLeaveFile(${r.id})">Lihat surat</button></td>
+           <td>${esc(leaveStatusLabel(r.status))}</td>
+           <td>${actions}</td>
+         </tr>`;
+       }).join('')+'</table></div>'
+      :'Tidak ada pengajuan CS sesuai filter.';
+
   }catch(e){
     $('sickAdminList').textContent=e.message;
   }
 }
+
 
 function resetSickLeaveFilters(){
   $('sickFilterMonth').value='';
@@ -2496,14 +2502,12 @@ async function reviewSickLeave(id,status){
   try{
     const d=await api('/api/admin/sick-leaves/'+id,{
       method:'PATCH',
-      body:JSON.stringify({
-        status:status,
-        adminNote:note
-      })
+      body:JSON.stringify({status,adminNote:note})
     });
 
     alert(d.message);
     await loadAdminSickLeaves();
+    await loadStudentScheduleCalendar();
     await loadSummary();
   }catch(e){
     alert(e.message);
