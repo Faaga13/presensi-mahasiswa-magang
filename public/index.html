@@ -2482,12 +2482,34 @@ async function loadAdminSickLeaves(){
   }
 }
 
-
 function resetSickLeaveFilters(){
   $('sickFilterMonth').value='';
   $('sickFilterName').value='';
   loadAdminSickLeaves();
 }
+  
+async function reviewSickLeave(id,status){
+  const note=status==='rejected'
+    ?prompt('Catatan penolakan (opsional):')||''
+    :'';
+
+  try{
+    const d=await api('/api/admin/sick-leaves/'+id,{
+      method:'PATCH',
+      body:JSON.stringify({
+        status:status,
+        adminNote:note
+      })
+    });
+
+    alert(d.message);
+    await loadAdminSickLeaves();
+    await loadSummary();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
 async function viewSickLeaveFile(id){
   try{
     const r=await fetch('/api/admin/sick-leaves/'+encodeURIComponent(id)+'/file',{headers:{Authorization:'Bearer '+token}});
