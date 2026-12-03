@@ -1125,6 +1125,42 @@ table button {
 @media(max-width:800px){.student-overview-grid{grid-template-columns:1fr}.student-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.student-menu-tile{display:block;padding:12px;min-height:112px}.student-menu-icon{margin-bottom:8px}.student-status-main{grid-template-columns:1fr 1fr}.student-status-cell strong{font-size:19px}.student-clock{width:100%;justify-content:space-between}}
 
+
+/* Revisi keterbacaan portal mahasiswa dan tabel jadwal */
+.student-feature-card .report-table-wrap,
+.student-feature-card > div[style*="overflow"] { overflow-x:auto; }
+.student-feature-card table,
+#studentScheduleList table {
+  width:100%; border-collapse:separate; border-spacing:0;
+  font-size:14px; color:#243247; background:#fff;
+}
+.student-feature-card th,
+#studentScheduleList th {
+  background:#eaf2fb; color:#183653; font-weight:800;
+  text-align:left; padding:13px 15px; white-space:nowrap;
+  border-bottom:1px solid #d5e1ee;
+}
+.student-feature-card td,
+#studentScheduleList td {
+  padding:13px 15px; line-height:1.55; vertical-align:middle;
+  border-bottom:1px solid #e5ebf2; color:#334155;
+}
+#studentScheduleList tr:nth-child(even),
+.student-feature-card table tr:nth-child(even) { background:#f8fafc; }
+#studentScheduleList tr:hover,
+.student-feature-card table tr:hover { background:#f0f6fd; }
+#studentScheduleList .history-type {
+  display:inline-flex; min-width:48px; justify-content:center;
+  padding:5px 10px; border-radius:8px; font-weight:800;
+  background:#e7effb; color:#17436b;
+}
+.student-feature-card h2 { color:#17324d; letter-spacing:-.2px; }
+.student-feature-card .muted { line-height:1.6; }
+@media(max-width:700px){
+  #studentScheduleList table,.student-feature-card table { font-size:13px; }
+  #studentScheduleList th,#studentScheduleList td,
+  .student-feature-card th,.student-feature-card td { padding:10px 11px; }
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1190,8 +1226,10 @@ table button {
     <button class="student-menu-tile" onclick="openStudentCategory('history')"><span class="student-menu-icon" style="background:#e8f7ef">🕘</span><span><strong>Riwayat Presensi</strong><small>Lihat catatan kehadiran</small></span></button>
     <button class="student-menu-tile" onclick="openStudentCategory('schedule')"><span class="student-menu-icon" style="background:#f0eaff">📅</span><span><strong>Jadwal Magang</strong><small>Lihat jadwal WFO, WFH, OFF, DL</small></span></button>
     <button class="student-menu-tile" onclick="openStudentCategory('leave')"><span class="student-menu-icon" style="background:#fff0e5">📝</span><span><strong>Izin & Cuti</strong><small>Ajukan CT dan CS</small></span></button>
-      </div></div>
- </div>
+    
+  </div></div>
+  
+</div>
 <div class="student-section-toolbar hidden" id="studentCategoryToolbar"><button class="secondary" onclick="showStudentHome()">← Beranda</button><h2 id="studentCategoryTitle">Menu</h2></div>
 
 <div class="card student-feature-card" data-student-category="history">
@@ -1356,7 +1394,7 @@ table button {
   <div class="sick-form"><div><label for="annualStart">Tanggal mulai cuti</label><input type="date" id="annualStart"></div><div><label for="annualEnd">Tanggal selesai cuti</label><input type="date" id="annualEnd"></div></div>
   <label for="annualReason">Alasan cuti tahunan</label><textarea id="annualReason" maxlength="1000" rows="3" placeholder="Tuliskan alasan pengajuan cuti"></textarea>
   <div class="sick-upload"><label for="annualFile">Bukti pengajuan cuti tahunan</label><p class="muted">Wajib JPG, PNG, atau PDF; maksimal 5 MB. Lampiran hanya dapat dilihat admin.</p><input type="file" id="annualFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"></div>
-  <div class="sick-form-actions"><button onclick="submitAnnualLeave()">Kirim Pengajuan CT</button></div><div id="annualLeaveMsg"></div>
+  <div id="annualEditInfo" class="muted"></div><div class="sick-form-actions"><button id="annualSubmitBtn" onclick="submitAnnualLeave()">Kirim Pengajuan CT</button><button type="button" id="annualCancelEditBtn" class="secondary hidden" onclick="cancelAnnualLeaveEdit()">Batal edit</button></div><div id="annualLeaveMsg"></div>
   <div class="sick-history"><h3>Riwayat Cuti Tahunan</h3><div id="annualLeaveHistory" class="muted">Memuat riwayat…</div></div>
 </div>
 <div class="card sick-leave-card student-feature-card" data-student-category="leave" id="studentDLCard">
@@ -1364,9 +1402,7 @@ table button {
  <p class="muted">Ajukan dinas luar terlebih dahulu. Setelah disetujui admin, tanggal pengajuan akan tercatat sebagai DL pada kalender jadwal.</p>
  <div class="sick-form"><div><label for="dlStart">Tanggal mulai</label><input type="date" id="dlStart"></div><div><label for="dlEnd">Tanggal selesai</label><input type="date" id="dlEnd"></div></div>
  <label for="dlReason">Tujuan dan alasan dinas luar</label><textarea id="dlReason" maxlength="1000" rows="3" placeholder="Jelaskan tujuan kegiatan dinas luar"></textarea>
-  <label for="dlFile">Dokumen pendukung dinas luar (wajib)</label>
-<input type="file" id="dlFile" accept=".jpg,.jpeg,.png,.pdf" />
-<small class="muted">Format JPG, PNG, atau PDF. Ukuran maksimal mengikuti ketentuan server.</small>
+ <div class="sick-upload"><label for="dlFile">Dokumen pendukung dinas luar (wajib)</label><p class="muted">Format JPG, PNG, atau PDF; maksimal 5 MB. Lampiran hanya dapat dilihat admin.</p><input type="file" id="dlFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"></div>
  <div class="sick-form-actions"><button onclick="submitDLRequest()">Kirim Pengajuan DL</button></div><div id="dlStudentMsg"></div>
  <div class="sick-history"><h3>Riwayat Pengajuan Dinas Luar</h3><div id="dlStudentHistory" class="muted">Memuat riwayat…</div></div>
 </div>
@@ -1607,30 +1643,41 @@ table button {
 let attendanceMap=null, mapLayers=null, studentGuideMap=null, studentGuideLayers=null, studentGuideConfig=null;
 let scheduleStudentsCache=[], scheduleRowsCache=[], scheduleLeaveDaysCache=[], selectedScheduleDates=[];
 let token='', role='', scanType='masuk', stream=null, detector=null, scanActive=false, qrRefresh=null, qrSeconds=0, studentClockInterval=null, studentTodayData=null;
-  let loginSessionTimer = null;
-
-function saveLoginSession() {
-  const session = {
-    token,
-    role,
-    expiresAt: Date.now() + 5 * 60 * 1000
-  };
-
-  sessionStorage.setItem('loginSession', JSON.stringify(session));
-
-  clearTimeout(loginSessionTimer);
-  loginSessionTimer = setTimeout(() => {
-    logout();
-    alert('Sesi login berakhir. Silakan login kembali.');
-  }, 5 * 60 * 1000);
-}
-
-function clearLoginSession() {
-  sessionStorage.removeItem('loginSession');
-  clearTimeout(loginSessionTimer);
-  loginSessionTimer = null;
-}
 const $=id=>document.getElementById(id);const api=async(url,opts={})=>{opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};if(opts.body)opts.headers['Content-Type']='application/json';const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Terjadi kesalahan');return d};
+let loginSessionTimer=null;
+function saveLoginSession(){
+ const session={token,role,expiresAt:Date.now()+5*60*1000};
+ sessionStorage.setItem('loginSession',JSON.stringify(session));
+ clearTimeout(loginSessionTimer);
+ loginSessionTimer=setTimeout(()=>{logout();alert('Sesi login berakhir. Silakan login kembali.');},5*60*1000);
+}
+function clearLoginSession(){
+ sessionStorage.removeItem('loginSession');clearTimeout(loginSessionTimer);loginSessionTimer=null;
+}
+function restoreLoginSession(){
+ try{
+  const raw=sessionStorage.getItem('loginSession');if(!raw)return;
+  const session=JSON.parse(raw);
+  if(!session.token||!['student','admin'].includes(session.role)||!session.expiresAt||Date.now()>=session.expiresAt){clearLoginSession();return;}
+  token=session.token;role=session.role;
+  const remaining=session.expiresAt-Date.now();
+  loginSessionTimer=setTimeout(()=>{logout();alert('Sesi login berakhir. Silakan login kembali.');},remaining);
+  if(role==='student'){
+   api('/api/student/me').then(d=>{
+    $('studentName').textContent=d.user?.name||'Mahasiswa';$('studentNim').textContent=d.user?.nim||'';
+    $('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');
+    showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus();
+   }).catch(()=>logout());
+  }else{
+   api('/api/admin/summary?month='+new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7)).then(()=>{
+    $('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');
+    showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);
+    loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations();
+   }).catch(()=>logout());
+  }
+ }catch{clearLoginSession();}
+}
+
 function showAdminHome(){
   $('adminCategoryHome').classList.remove('hidden');
   $('adminCategoryToolbar').classList.add('hidden');
@@ -1648,11 +1695,9 @@ function openAdminCategory(category){
 
 function showMode(m){$('tabStudent').classList.toggle('active',m==='student');$('tabAdmin').classList.toggle('active',m==='admin');$('studentLogin').classList.toggle('hidden',m!=='student');$('adminLogin').classList.toggle('hidden',m!=='admin');$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden')}
 function msg(id,text,kind='notice'){ $(id).innerHTML=`<div class="notice ${kind}">${esc(text)}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';
-saveLoginSession();$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
-async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';
-saveLoginSession();$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
-function logout(){stopScan();clearInterval(qrRefresh);if(studentClockInterval)clearInterval(studentClockInterval);studentClockInterval=null;studentTodayData=null;clearLoginSession();token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');$('portalTabsCard').classList.remove('hidden');showMode('student')}
+async function studentLogin(){try{const d=await api('/api/login/student',{method:'POST',body:JSON.stringify({nim:$('nim').value,password:$('studentPassword').value})});token=d.token;role='student';saveLoginSession();$('studentName').textContent=d.user.name;$('studentNim').textContent=d.user.nim;$('studentLogin').classList.add('hidden');$('studentApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showStudentHome();loadHistory();loadStudentSickLeaves();loadAnnualLeaves();loadStudentDLRequests();initStudentGuideMap();loadWFHStatus()}catch(e){msg('studentLoginMsg',e.message,'error')}}
+async function adminLogin(){try{const d=await api('/api/login/admin',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPassword').value})});token=d.token;role='admin';saveLoginSession();$('adminLogin').classList.add('hidden');$('adminApp').classList.remove('hidden');$('portalTabsCard').classList.add('hidden');showAdminHome();$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}).slice(0,7);loadQR();loadStudents();loadSummary();loadAdminSickLeaves();loadAdminAnnualLeaves();loadAdminDLRequests();loadStudentScheduleCalendar();$('locationDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});loadLocations()}catch(e){msg('adminLoginMsg',e.message,'error')}}
+function logout(){clearLoginSession();stopScan();clearInterval(qrRefresh);if(studentClockInterval)clearInterval(studentClockInterval);studentClockInterval=null;studentTodayData=null;token='';role='';$('studentApp').classList.add('hidden');$('adminApp').classList.add('hidden');$('portalTabsCard').classList.remove('hidden');showMode('student')}
 async function loadHistory(){
   try{
     const d=await api('/api/student/me');
@@ -1662,11 +1707,10 @@ async function loadHistory(){
     $('history').innerHTML=rows.length
       ? `<div class="history-summary"><div><strong>${rows.length}</strong><span>Hari tercatat</span></div><div><strong>${rows.filter(x=>x.masuk).length}</strong><span>Sudah masuk</span></div><div><strong>${rows.filter(x=>x.masuk&&!x.pulang).length}</strong><span>Belum pulang</span></div></div><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Skema</th><th>Masuk</th><th>Target pulang</th><th>Pulang aktual</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${rows.map(a=>{const status=!a.masuk?'Belum masuk':!a.pulang?'Menunggu pulang':a.late?'Terlambat':'Selesai';const cls=!a.masuk?'pending':!a.pulang?'ongoing':a.late?'late':'done';return `<tr><td>${esc(a.attendance_date)}</td><td><span class="history-type ${a.source.toLowerCase()}">${a.source}</span></td><td>${esc(a.masuk||'—')}</td><td>${esc(a.expected_checkout||'—')}</td><td>${esc(a.pulang||'—')}</td><td>${a.work_minutes==null?'—':Math.floor(a.work_minutes/60)+'j '+(a.work_minutes%60)+'m'}</td><td><span class="history-status ${cls}">${status}</span></td></tr>`}).join('')}</tbody></table></div>`
       : '<div class="history-empty">Belum ada riwayat presensi. Riwayat akan muncul di sini setelah Anda melakukan presensi.</div>';
-   
     renderStudentToday(d);
-    const personalDays=[...(d.upcomingSchedules||[]).map(x=>({date:x.work_date,code:x.schedule_type})),...(d.approvedLeaveDays||[]).map(x=>({date:x.leave_date,code:x.leave_code}))].sort((a,b)=>a.date.localeCompare(b.date));
+    const personalDayMap=new Map();(d.upcomingSchedules||[]).forEach(x=>personalDayMap.set(x.work_date,{date:x.work_date,code:x.schedule_type}));(d.approvedLeaveDays||[]).forEach(x=>personalDayMap.set(x.leave_date,{date:x.leave_date,code:x.leave_code}));const personalDays=Array.from(personalDayMap.values()).sort((a,b)=>a.date.localeCompare(b.date));
     $('studentScheduleList').innerHTML=personalDays.length?`<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Tanggal</th><th>Jadwal</th></tr></thead><tbody>${personalDays.map(x=>`<tr><td>${esc(x.date)}</td><td><span class="history-type">${esc(x.code)}</span></td></tr>`).join('')}</tbody></table></div>`:'Jadwal individual belum ditetapkan admin.';
-  }catch(e){$('history').textContent=e.message;$('studentRecentHistory').textContent=e.message;}
+  }catch(e){$('history').textContent=e.message;}
 }
 function renderStudentToday(d){
  const t=d.today||{}; const date=new Date(t.date+'T12:00:00+07:00');
@@ -2072,45 +2116,45 @@ function readFileAsDataURL(file){
 }
 
 async function submitDLRequest(){
-  try{
-    const file=$('dlFile').files[0];
-    const body={
-      startDate:$('dlStart').value,
-      endDate:$('dlEnd').value,
-      reason:$('dlReason').value
-    };
-
-    if(!body.startDate||!body.endDate||!body.reason.trim())
-      return msg('dlStudentMsg','Lengkapi tanggal dan tujuan dinas luar.','error');
-
-    if(!file)
-      return msg('dlStudentMsg','Dokumen pendukung wajib diunggah.','error');
-
-    const allowed=['image/jpeg','image/png','application/pdf'];
-    if(!allowed.includes(file.type))
-      return msg('dlStudentMsg','Dokumen harus berupa JPG, PNG, atau PDF.','error');
-
-    body.fileName=file.name;
-    body.mimeType=file.type;
-    body.fileData=await readFileAsDataURL(file);
-
-    const d=await api('/api/student/dl-requests',{
-      method:'POST',
-      body:JSON.stringify(body)
-    });
-
-    msg('dlStudentMsg',d.message,'success');
-    $('dlStart').value='';
-    $('dlEnd').value='';
-    $('dlReason').value='';
-    $('dlFile').value='';
-    await loadStudentDLRequests();
-  }catch(e){
-    msg('dlStudentMsg',e.message,'error');
-  }
+ try{
+  const file=$('dlFile').files[0];
+  const body={startDate:$('dlStart').value,endDate:$('dlEnd').value,reason:$('dlReason').value};
+  if(!body.startDate||!body.endDate||!body.reason.trim())return msg('dlStudentMsg','Lengkapi tanggal dan tujuan dinas luar.','error');
+  if(!file)return msg('dlStudentMsg','Dokumen pendukung wajib diunggah.','error');
+  if(file.size>5*1024*1024)return msg('dlStudentMsg','Ukuran dokumen maksimal 5 MB.','error');
+  const allowed={'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf'};
+  if(!allowed[file.type]||! /\.(jpe?g|png|pdf)$/i.test(file.name))return msg('dlStudentMsg','Dokumen harus JPG, PNG, atau PDF.','error');
+  body.fileName=file.name;body.mimeType=file.type;body.fileData=await readFileAsDataURL(file);
+  const d=await api('/api/student/dl-requests',{method:'POST',body:JSON.stringify(body)});
+  msg('dlStudentMsg',d.message,'success');$('dlStart').value='';$('dlEnd').value='';$('dlReason').value='';$('dlFile').value='';
+  await loadStudentDLRequests();
+ }catch(e){msg('dlStudentMsg',e.message,'error');}
 }
-async function loadStudentDLRequests(){try{const rows=await api('/api/student/dl-requests');$('dlStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Tujuan</th><th>Status</th><th>Catatan admin</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan DL.';}catch(e){$('dlStudentHistory').textContent=e.message;}}
-async function loadAdminDLRequests(){try{const rows=await api('/api/admin/dl-requests');const month=$('dlFilterMonth')?.value||'',q=($('dlFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('dlAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{const actions=r.status==='pending'?`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewDLRequest(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewDLRequest(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${actions}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan DL sesuai filter.';}catch(e){$('dlAdminList').textContent=e.message;}}
+async function loadStudentDLRequests(){try{const rows=await api('/api/student/dl-requests');$('dlStudentHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Tujuan</th><th>Status</th><th>Catatan admin</th><th>Aksi</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td><td>${r.status==='pending'?`<button class="danger" onclick="deleteStudentDLRequest(${r.id})">Hapus</button>`:'-'}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan DL.';}catch(e){$('dlStudentHistory').textContent=e.message;}}
+async function deleteStudentDLRequest(id){if(!confirm('Hapus pengajuan Dinas Luar yang masih menunggu?'))return;try{const d=await api('/api/student/dl-requests/'+id,{method:'DELETE'});msg('dlStudentMsg',d.message,'success');await loadStudentDLRequests();}catch(e){msg('dlStudentMsg',e.message,'error');}}
+async function loadAdminDLRequests(){
+ try{
+  const rows=await api('/api/admin/dl-requests');
+  const month=$('dlFilterMonth')?.value||'',q=($('dlFilterName')?.value||'').trim().toLowerCase();
+  const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));
+  $('dlAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Tujuan</th><th>Dokumen</th><th>Status</th><th>Aksi</th></tr>'+
+   filtered.map(r=>{
+    const actions=(r.status==='pending'?`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewDLRequest(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewDLRequest(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewDLRequest(${r.id},'approved')">Setujui</button>`)+` <button class="danger" onclick="deleteAdminDLRequest(${r.id})">Hapus</button>`;
+    const doc=r.stored_name?`<button class="secondary" onclick="viewDLFile(${r.id})">Lihat Dokumen</button>`:'-';
+    return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${doc}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${actions}</td></tr>`;
+   }).join('')+'</table></div>':'Tidak ada pengajuan DL sesuai filter.';
+ }catch(e){$('dlAdminList').textContent=e.message;}
+}
+async function viewDLFile(id){
+ try{
+  const r=await fetch('/api/admin/dl-requests/'+id+'/file',{headers:{Authorization:'Bearer '+token}});
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Gagal membuka dokumen.');}
+  const blob=await r.blob(),url=URL.createObjectURL(blob),win=window.open(url,'_blank');
+  if(!win)alert('Izinkan pop-up browser.');
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){alert(e.message);}
+}
+async function deleteAdminDLRequest(id){if(!confirm('Hapus pengajuan Dinas Luar ini secara permanen?'))return;try{const d=await api('/api/admin/dl-requests/'+id,{method:'DELETE'});alert(d.message);await loadAdminDLRequests();await loadSummary();}catch(e){alert(e.message);}}
 function resetDLFilters(){if($('dlFilterMonth'))$('dlFilterMonth').value='';if($('dlFilterName'))$('dlFilterName').value='';loadAdminDLRequests();}
 async function reviewDLRequest(id,status){const note=status==='rejected'?prompt('Catatan penolakan (opsional):')||'':'';try{const d=await api('/api/admin/dl-requests/'+id,{method:'PATCH',body:JSON.stringify({status,adminNote:note})});alert(d.message);await loadAdminDLRequests();await loadStudentScheduleCalendar();await loadSummary();}catch(e){alert(e.message)}}
 
@@ -2163,20 +2207,51 @@ async function submitSickLeave(){
   }
 }
 
+let editingAnnualLeaveId=null;
 async function submitAnnualLeave(){
-  try{
-    const file=$('annualFile').files[0];
-    if(!$('annualStart').value||!$('annualEnd').value||!$('annualReason').value.trim()||!file){msg('annualLeaveMsg','Lengkapi tanggal, alasan, dan bukti pengajuan cuti.','error');return;}
-    if(file.size>5*1024*1024){msg('annualLeaveMsg','Ukuran lampiran maksimal 5 MB.','error');return;}
-    const allowed={'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf'};
-    if(!allowed[file.type]||! /\.(jpe?g|png|pdf)$/i.test(file.name)){msg('annualLeaveMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;}
-    const body={startDate:$('annualStart').value,endDate:$('annualEnd').value,reason:$('annualReason').value,fileName:file.name,mimeType:file.type,fileData:await readFileAsDataURL(file)};
-    const d=await api('/api/student/annual-leaves',{method:'POST',body:JSON.stringify(body)});
-    msg('annualLeaveMsg',d.message,'success');$('annualStart').value='';$('annualEnd').value='';$('annualReason').value='';$('annualFile').value='';await loadAnnualLeaves();
-  }catch(e){msg('annualLeaveMsg',e.message,'error');}
+ try{
+  const file=$('annualFile').files[0],editing=editingAnnualLeaveId!==null;
+  if(!$('annualStart').value||!$('annualEnd').value||!$('annualReason').value.trim()||(!editing&&!file)){
+   msg('annualLeaveMsg',editing?'Lengkapi tanggal dan alasan cuti.':'Lengkapi tanggal, alasan, dan bukti pengajuan cuti.','error');return;
+  }
+  const body={startDate:$('annualStart').value,endDate:$('annualEnd').value,reason:$('annualReason').value};
+  if(file){
+   if(file.size>5*1024*1024){msg('annualLeaveMsg','Ukuran lampiran maksimal 5 MB.','error');return;}
+   if(!['image/jpeg','image/png','application/pdf'].includes(file.type)||! /\.(jpe?g|png|pdf)$/i.test(file.name)){msg('annualLeaveMsg','Lampiran harus JPG, PNG, atau PDF.','error');return;}
+   body.fileName=file.name;body.mimeType=file.type;body.fileData=await readFileAsDataURL(file);
+  }
+  const d=await api(editing?'/api/student/annual-leaves/'+editingAnnualLeaveId:'/api/student/annual-leaves',{
+   method:editing?'PATCH':'POST',body:JSON.stringify(body)
+  });
+  msg('annualLeaveMsg',d.message,'success');cancelAnnualLeaveEdit();await loadAnnualLeaves();
+ }catch(e){msg('annualLeaveMsg',e.message,'error');}
 }
-async function loadAnnualLeaves(){try{const rows=await api('/api/student/annual-leaves');$('annualLeaveHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th></tr>'+rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan CT.';}catch(e){$('annualLeaveHistory').textContent=e.message;}}
-async function loadAdminAnnualLeaves(){try{const rows=await api('/api/admin/annual-leaves');const month=$('annualFilterMonth')?.value||'',q=($('annualFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('annualLeaveAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{let a=r.status==='pending'?`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewAnnualLeave(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewAnnualLeave(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td><button class="secondary" onclick="viewAnnualLeaveFile(${r.id})">Lihat bukti</button></td><td>${esc(leaveStatusLabel(r.status))}</td><td>${a}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan CT sesuai filter.';}catch(e){$('annualLeaveAdminList').textContent=e.message;}}
+async function loadAnnualLeaves(){
+ try{
+  const rows=await api('/api/student/annual-leaves');annualLeaveRowsCache=rows;
+  $('annualLeaveHistory').innerHTML=rows.length?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th><th>Aksi</th></tr>'+
+   rows.map(r=>`<tr><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td>${esc(leaveStatusLabel(r.status))}</td><td>${esc(r.admin_note||'-')}</td><td>${r.status==='pending'?`<button class="secondary" onclick="editAnnualLeave(${r.id})">Edit</button> <button class="danger" onclick="deleteAnnualLeave(${r.id})">Hapus</button>`:'-'}</td></tr>`).join('')+'</table></div>':'Belum ada pengajuan CT.';
+ }catch(e){$('annualLeaveHistory').textContent=e.message;}
+}
+let annualLeaveRowsCache=[];
+function editAnnualLeave(id){
+ const r=annualLeaveRowsCache.find(x=>x.id===id);if(!r||r.status!=='pending')return;
+ editingAnnualLeaveId=id;$('annualStart').value=r.start_date;$('annualEnd').value=r.end_date;$('annualReason').value=r.reason;$('annualFile').value='';
+ $('annualSubmitBtn').textContent='Simpan perubahan';$('annualCancelEditBtn').classList.remove('hidden');
+ $('annualEditInfo').textContent='Sedang mengedit pengajuan. Pilih lampiran baru hanya jika ingin mengganti bukti yang lama.';
+ $('studentAnnualLeaveCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelAnnualLeaveEdit(){
+ editingAnnualLeaveId=null;$('annualStart').value='';$('annualEnd').value='';$('annualReason').value='';$('annualFile').value='';
+ $('annualSubmitBtn').textContent='Kirim Pengajuan CT';$('annualCancelEditBtn').classList.add('hidden');$('annualEditInfo').textContent='';
+}
+async function deleteAnnualLeave(id){
+ if(!confirm('Hapus pengajuan Cuti Tahunan ini?'))return;
+ try{const d=await api('/api/student/annual-leaves/'+id,{method:'DELETE'});msg('annualLeaveMsg',d.message,'success');await loadAnnualLeaves();}
+ catch(e){msg('annualLeaveMsg',e.message,'error');}
+}
+async function loadAdminAnnualLeaves(){try{const rows=await api('/api/admin/annual-leaves');const month=$('annualFilterMonth')?.value||'',q=($('annualFilterName')?.value||'').trim().toLowerCase();const filtered=rows.filter(r=>(!month||(r.start_date<=month+'-31'&&r.end_date>=month+'-01'))&&(!q||(r.name+' '+r.nim).toLowerCase().includes(q)));$('annualLeaveAdminList').innerHTML=filtered.length?'<div style="overflow:auto"><table><tr><th>Mahasiswa</th><th>Periode</th><th>Alasan</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr>'+filtered.map(r=>{let a=r.status==='pending'?`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button> <button class="secondary" onclick="reviewAnnualLeave(${r.id},'rejected')">Tolak</button>`:r.status==='approved'?`<button class="secondary" onclick="reviewAnnualLeave(${r.id},'pending')">Batalkan persetujuan</button>`:`<button onclick="reviewAnnualLeave(${r.id},'approved')">Setujui</button>`;a+=` <button class="danger" onclick="deleteAdminAnnualLeave(${r.id})">Hapus</button>`;return `<tr><td>${esc(r.name)} (${esc(r.nim)})</td><td>${esc(r.start_date)} s.d. ${esc(r.end_date)}</td><td>${esc(r.reason)}</td><td><button class="secondary" onclick="viewAnnualLeaveFile(${r.id})">Lihat bukti</button></td><td>${esc(leaveStatusLabel(r.status))}</td><td>${a}</td></tr>`}).join('')+'</table></div>':'Tidak ada pengajuan CT sesuai filter.';}catch(e){$('annualLeaveAdminList').textContent=e.message;}}
+async function deleteAdminAnnualLeave(id){if(!confirm('Hapus pengajuan Cuti Tahunan ini secara permanen?'))return;try{const d=await api('/api/admin/annual-leaves/'+id,{method:'DELETE'});alert(d.message);await loadAdminAnnualLeaves();await loadSummary();}catch(e){alert(e.message);}}
 function resetAnnualLeaveFilters(){if($('annualFilterMonth'))$('annualFilterMonth').value='';if($('annualFilterName'))$('annualFilterName').value='';loadAdminAnnualLeaves();}
 
 async function reviewAnnualLeave(id,status){const note=status==='rejected'?prompt('Catatan penolakan (opsional):')||'':'';try{const d=await api('/api/admin/annual-leaves/'+id,{method:'PATCH',body:JSON.stringify({status,adminNote:note})});alert(d.message);await loadAdminAnnualLeaves();await loadSummary();}catch(e){alert(e.message)}}
@@ -2189,12 +2264,18 @@ async function loadStudentSickLeaves(){
 
     $('sickStudentHistory').innerHTML=rows.length
       ?'<div style="overflow:auto"><table><tr><th>Periode</th><th>Alasan</th><th>Status</th><th>Catatan admin</th><th>Aksi</th></tr>'+
-      rows.map(r=>'<tr><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+esc(r.admin_note||'-')+'</td><td>'+(r.status==='pending'?'<button class="secondary" onclick="editSickLeave('+r.id+')">Edit</button>':'-')+'</td></tr>').join('')+
+      rows.map(r=>'<tr><td>'+esc(r.start_date)+' s.d. '+esc(r.end_date)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(leaveStatusLabel(r.status))+'</td><td>'+esc(r.admin_note||'-')+'</td><td>'+(r.status==='pending'?'<button class="secondary" onclick="editSickLeave('+r.id+')">Edit</button> <button class="danger" onclick="deleteStudentSickLeave('+r.id+')">Hapus</button>':'-')+'</td></tr>').join('')+
       '</table></div>'
       :'Belum ada pengajuan izin sakit.';
   }catch(e){
     $('sickStudentHistory').textContent=e.message;
   }
+}
+
+async function deleteStudentSickLeave(id){
+ if(!confirm('Hapus pengajuan izin sakit yang masih menunggu?'))return;
+ try{const d=await api('/api/student/sick-leaves/'+id,{method:'DELETE'});msg('sickStudentMsg',d.message,'success');await loadStudentSickLeaves();}
+ catch(e){msg('sickStudentMsg',e.message,'error');}
 }
 
 function editSickLeave(id){
@@ -2370,4 +2451,5 @@ async function loadLocations(){
  }catch(e){$('locationInfo').textContent=e.message}
 }
 async function downloadCSV(){try{const r=await fetch('/api/admin/export.csv?month='+$('month').value,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Gagal mengunduh laporan');const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='presensi-'+$('month').value+'.csv';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
+document.addEventListener('DOMContentLoaded',restoreLoginSession);
 </script></body></html>
