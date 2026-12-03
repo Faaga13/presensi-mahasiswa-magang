@@ -1341,6 +1341,111 @@ body:has(#studentApp:not(.hidden)) > header.top {
   display: none !important;
 }
 
+/* HEADER DASHBOARD MAHASISWA */
+.student-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  padding: 25px 28px;
+  margin-bottom: 22px;
+  color: white;
+  border-radius: 22px;
+  background: linear-gradient(120deg,#102d50,#17649b);
+  box-shadow: 0 12px 28px rgba(16,45,80,.18);
+}
+
+.student-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-hero-logo {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+}
+
+.student-hero-brand strong,
+.student-hero-brand small {
+  display: block;
+  color: white;
+  letter-spacing: .7px;
+}
+
+.student-hero-brand strong {
+  font-size: 13px;
+}
+
+.student-hero-brand small {
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.student-hero-content h2 {
+  margin: 8px 0;
+  color: white;
+  font-size: 28px;
+}
+
+.student-hero-content p {
+  margin: 5px 0 12px;
+  color: #dcecff;
+}
+
+.student-hero-greeting {
+  color: #c5e2ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.student-hero-nim {
+  display: inline-block;
+  padding: 8px 13px;
+  color: white;
+  background: rgba(255,255,255,.14);
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.student-hero-clock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,.2);
+  color: white;
+  font-size: 13px;
+}
+
+.student-hero-clock strong {
+  font-size: 18px;
+}
+
+@media(max-width:600px) {
+  .student-hero {
+    padding: 20px;
+    gap: 22px;
+    border-radius: 18px;
+  }
+
+  .student-hero-content h2 {
+    font-size: 23px;
+  }
+
+  .student-hero-clock {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1392,11 +1497,38 @@ body:has(#studentApp:not(.hidden)) > header.top {
   <button class="secondary" onclick="logout()">Keluar</button>
 </div>
 
+
 <div class="student-dashboard" id="studentDashboardHome">
-  <div class="student-topline">
-    <div><div class="muted">PORTAL MAHASISWA</div><h2 style="margin:4px 0">Halo, <span id="studentGreetingName">Mahasiswa</span> 👋</h2><div class="muted">Pantau jadwal dan presensi magang Anda.</div></div>
-    <div class="student-clock"><span id="studentTodayDate">Memuat tanggal…</span><span id="studentLiveClock">--:--:-- WIB</span></div>
+
+  <div class="student-hero">
+    <div class="student-hero-brand">
+      <img
+        src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Coat_of_arms_of_Central_Java.svg/120px-Coat_of_arms_of_Central_Java.svg.png"
+        alt="Logo Pemerintah Provinsi Jawa Tengah"
+        class="student-hero-logo"
+      />
+      <div>
+        <strong>BADAN PENGHUBUNG</strong>
+        <small>PROVINSI JAWA TENGAH</small>
+      </div>
+    </div>
+
+    <div class="student-hero-content">
+      <div class="student-hero-greeting">PORTAL MAHASISWA MAGANG</div>
+      <h2>Halo, <span id="studentGreetingName">Mahasiswa</span> 👋</h2>
+      <p>Pantau jadwal dan presensi magang Anda.</p>
+      <div class="student-hero-nim">
+        Nomor Induk Mahasiswa: <span id="studentNimHero">-</span>
+      </div>
+    </div>
+
+    <div class="student-hero-clock">
+      <span id="studentTodayDate">Memuat tanggal…</span>
+      <strong id="studentLiveClock">--:--:-- WIB</strong>
+    </div>
   </div>
+</div>
+
   <div class="student-overview-grid">
     <div class="student-today-card"><div style="opacity:.85;font-size:12px;font-weight:700">JADWAL HARI INI</div><h3 id="todayScheduleDate">Memuat jadwal…</h3><span class="schedule-type" id="todayScheduleType">Memeriksa…</span><p id="todayWorkHours">Jam kerja akan ditampilkan di sini.</p><p id="todayFlexInfo">Istirahat/flexi time akan ditampilkan di sini.</p></div>
     <div class="student-status-card"><div style="font-weight:800;color:#173c56;margin-bottom:12px">STATUS PRESENSI HARI INI</div><div class="student-status-main"><div class="student-status-cell"><small>Presensi Masuk</small><strong id="todayCheckin">Belum absen</strong><small id="todayCheckinDate">Menunggu presensi masuk</small></div><div class="student-status-cell"><small>Presensi Pulang</small><strong id="todayCheckout">Belum absen</strong><small id="todayCheckoutDate">Menunggu presensi pulang</small></div></div><div class="student-countdown"><small>Estimasi menuju waktu pulang</small><strong id="checkoutCountdown">Menunggu presensi masuk</strong><span id="checkoutTargetText">Target pulang akan muncul setelah presensi masuk.</span><div class="student-progress"><span id="checkoutProgress"></span></div></div></div>
