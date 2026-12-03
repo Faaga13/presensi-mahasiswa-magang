@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS dl_requests (
  start_date TEXT NOT NULL, end_date TEXT NOT NULL, reason TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
  admin_note TEXT, file_name TEXT, stored_name TEXT, mime_type TEXT,
-created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_dl_requests_dates ON dl_requests(student_id,start_date,end_date);
 CREATE TABLE IF NOT EXISTS approved_dl_days (
@@ -198,102 +198,75 @@ if (!scheduleSql.includes("'DL'")) {
 
 const dlAttachmentDir = path.join(__dirname, 'private', 'dinas-luar');
 fs.mkdirSync(dlAttachmentDir, {recursive:true});
-const dlColumns = db.prepare('PRAGMA table_info(dl_requests)').all();
-const dlColumnNames = dlColumns.map(c => c.name);
-
-if (!dlColumnNames.includes('file_name')) {
-  db.exec('ALTER TABLE dl_requests ADD COLUMN file_name TEXT');
+const dlColumnNames = db.prepare('PRAGMA table_info(dl_requests)').all().map(c => c.name);
+for (const column of ['file_name', 'stored_name', 'mime_type']) {
+  if (!dlColumnNames.includes(column)) db.exec(`ALTER TABLE dl_requests ADD COLUMN ${column} TEXT`);
 }
 
-if (!dlColumnNames.includes('stored_name')) {
-  db.exec('ALTER TABLE dl_requests ADD COLUMN stored_name TEXT');
-}
-
-if (!dlColumnNames.includes('mime_type')) {
-  db.exec('ALTER TABLE dl_requests ADD COLUMN mime_type TEXT');
-}
 app.post('/api/student/dl-requests', auth('student'), (req,res)=>{
- const {startDate,endDate,reason}=req.body||{};
+ const {startDate,endDate,reason,fileName,mimeType,fileData}=req.body||{};
  if(!validDate(startDate)||!validDate(endDate)||endDate<startDate) return res.status(400).json({error:'Tanggal dinas luar tidak valid.'});
  if(typeof reason!=='string'||!reason.trim()||reason.trim().length>1000) return res.status(400).json({error:'Tujuan/alasan dinas luar wajib diisi.'});
  const overlap=db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
  const leaveOverlap=db.prepare("SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?) UNION SELECT id FROM annual_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate,req.user.id,startDate,endDate);
  if(overlap||leaveOverlap)return res.status(409).json({error:'Tanggal bertabrakan dengan pengajuan lain yang masih diproses atau disetujui.'});
-const {fileName,mimeType,fileData}=req.body||{};
-
-if(typeof fileName!=='string'||!fileName.trim()||
-   !['image/jpeg','image/png','application/pdf'].includes(mimeType)||
-   typeof fileData!=='string'){
-  return res.status(400).json({error:'Dokumen pendukung wajib diunggah dalam format JPG, PNG, atau PDF.'});
-}
-
-const match=fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
-if(!match||match[1]!==mimeType){
-  return res.status(400).json({error:'Format dokumen tidak valid.'});
-}
-
-const fileBuffer=Buffer.from(match[2],'base64');
-if(!fileBuffer.length||fileBuffer.length>5*1024*1024){
-  return res.status(400).json({error:'Ukuran dokumen maksimal 5 MB.'});
-}
-
-const storedName=crypto.randomBytes(20).toString('hex');
-fs.writeFileSync(path.join(dlAttachmentDir,storedName),fileBuffer);
-
-const info=db.prepare(`
-  INSERT INTO dl_requests
-  (student_id,start_date,end_date,reason,file_name,stored_name,mime_type)
-  VALUES(?,?,?,?,?,?,?)
-`).run(
-  req.user.id,startDate,endDate,reason.trim(),
-  path.basename(fileName),storedName,mimeType
-);
-
-res.status(201).json({
-  message:'Pengajuan Dinas Luar (DL) berhasil dikirim.',
-  id:info.lastInsertRowid
+ if(typeof fileName!=='string'||!fileName.trim()||typeof mimeType!=='string'||typeof fileData!=='string') return res.status(400).json({error:'Dokumen pendukung wajib diunggah.'});
+ const ext=path.extname(fileName).toLowerCase();
+ if(!Object.prototype.hasOwnProperty.call(sickMimeByExt,ext)||sickMimeByExt[ext]!==mimeType) return res.status(400).json({error:'Dokumen harus JPG, PNG, atau PDF.'});
+ const match=fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+ if(!match||match[1]!==mimeType)return res.status(400).json({error:'Format dokumen tidak valid.'});
+ const buffer=Buffer.from(match[2],'base64');
+ if(!buffer.length||buffer.length>5*1024*1024)return res.status(400).json({error:'Ukuran dokumen maksimal 5 MB.'});
+ const storedName=crypto.randomBytes(20).toString('hex')+ext;
+ try{
+  fs.writeFileSync(path.join(dlAttachmentDir,storedName),buffer,{flag:'wx'});
+  const info=db.prepare('INSERT INTO dl_requests(student_id,start_date,end_date,reason,file_name,stored_name,mime_type) VALUES(?,?,?,?,?,?,?)').run(req.user.id,startDate,endDate,reason.trim(),path.basename(fileName).slice(0,180),storedName,mimeType);
+  res.status(201).json({message:'Pengajuan Dinas Luar (DL) berhasil dikirim.',id:info.lastInsertRowid});
+ }catch(e){try{fs.unlinkSync(path.join(dlAttachmentDir,storedName))}catch{};console.error(e);res.status(500).json({error:'Gagal menyimpan pengajuan DL.'});}
 });
+app.delete('/api/student/dl-requests/:id',auth('student'),(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare("SELECT id,stored_name FROM dl_requests WHERE id=? AND student_id=?").get(id,req.user.id);
+ if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+ const result=db.prepare("DELETE FROM dl_requests WHERE id=? AND student_id=? AND status='pending'").run(id,req.user.id);
+ if(!result.changes)return res.status(409).json({error:'Hanya pengajuan yang masih menunggu yang dapat dihapus.'});
+ db.prepare('DELETE FROM approved_dl_days WHERE request_id=?').run(id);
+ if(row.stored_name){try{fs.unlinkSync(path.join(dlAttachmentDir,path.basename(row.stored_name)));}catch(e){if(e.code!=='ENOENT')console.error(e);}}
+ res.json({message:'Pengajuan Dinas Luar berhasil dihapus.'});
 });
 app.get('/api/student/dl-requests',auth('student'),(req,res)=>res.json(db.prepare('SELECT id,start_date,end_date,reason,status,admin_note,created_at,reviewed_at FROM dl_requests WHERE student_id=? ORDER BY created_at DESC').all(req.user.id)));
 app.get('/api/admin/dl-requests',auth('admin'),(req,res)=>res.json(db.prepare("SELECT d.*,s.nim,s.name FROM dl_requests d JOIN students s ON s.id=d.student_id ORDER BY CASE d.status WHEN 'pending' THEN 0 ELSE 1 END,d.created_at DESC").all()));
-app.get('/api/admin/dl-requests/:id/file', auth('admin'), (req, res) => {
-  const id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'ID pengajuan tidak valid.' });
-  }
-
-  const request = db.prepare(`
-    SELECT file_name, stored_name, mime_type
-    FROM dl_requests
-    WHERE id = ?
-  `).get(id);
-
-  if (!request || !request.stored_name) {
-    return res.status(404).json({ error: 'Dokumen tidak ditemukan.' });
-  }
-
-  const filePath = path.join(dlAttachmentDir, request.stored_name);
-
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ error: 'File dokumen tidak ditemukan.' });
-  }
-
-  res.setHeader('Content-Type', request.mime_type);
-  res.setHeader(
-    'Content-Disposition',
-    `inline; filename="${path.basename(request.file_name)}"`
-  );
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-
-  res.sendFile(filePath);
+app.get('/api/admin/dl-requests/:id/file',auth('admin'),(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare('SELECT file_name,stored_name,mime_type FROM dl_requests WHERE id=?').get(id);
+ if(!row||!row.stored_name)return res.status(404).json({error:'Dokumen tidak ditemukan.'});
+ const filePath=path.join(dlAttachmentDir,path.basename(row.stored_name));
+ if(!fs.existsSync(filePath))return res.status(404).json({error:'File dokumen tidak ditemukan.'});
+ res.setHeader('Content-Type',row.mime_type);
+ res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(path.basename(row.file_name||'dokumen')));
+ res.setHeader('X-Content-Type-Options','nosniff');
+ res.sendFile(filePath);
 });
+
 app.patch('/api/admin/dl-requests/:id',auth('admin'),(req,res)=>{
  const id=Number(req.params.id),{status,adminNote}=req.body||{};
  if(!Number.isInteger(id)||!['pending','approved','rejected'].includes(status))return res.status(400).json({error:'Status pengajuan tidak valid.'});
  const row=db.prepare('SELECT * FROM dl_requests WHERE id=?').get(id);if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
  const tx=db.transaction(()=>{db.prepare("UPDATE dl_requests SET status=?,admin_note=?,reviewed_at=CASE WHEN ?='pending' THEN NULL ELSE CURRENT_TIMESTAMP END WHERE id=?").run(status,typeof adminNote==='string'?adminNote.trim().slice(0,500):null,status,id);db.prepare('DELETE FROM approved_dl_days WHERE request_id=?').run(id);if(status==='approved'){let d=new Date(row.start_date+'T12:00:00Z'),end=new Date(row.end_date+'T12:00:00Z');for(;d<=end;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);db.prepare('INSERT OR REPLACE INTO approved_dl_days(student_id,work_date,request_id) VALUES(?,?,?)').run(row.student_id,date,id);}}});tx();
  res.json({message:status==='approved'?'Dinas Luar disetujui dan disinkronkan ke kalender (DL).':status==='rejected'?'Pengajuan Dinas Luar ditolak.':'Pengajuan dikembalikan ke status menunggu.'});
+});
+
+app.delete('/api/admin/dl-requests/:id',auth('admin'),(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare('SELECT id,stored_name FROM dl_requests WHERE id=?').get(id);
+ if(!row)return res.status(404).json({error:'Pengajuan Dinas Luar tidak ditemukan.'});
+ db.prepare('DELETE FROM approved_dl_days WHERE request_id=?').run(id);
+ db.prepare('DELETE FROM dl_requests WHERE id=?').run(id);
+ if(row.stored_name){try{fs.unlinkSync(path.join(dlAttachmentDir,path.basename(row.stored_name)));}catch(e){if(e.code!=='ENOENT')console.error(e);}}
+ res.json({message:'Pengajuan Dinas Luar berhasil dihapus.'});
 });
 
 const points = [
@@ -507,6 +480,17 @@ app.patch('/api/student/sick-leaves/:id', auth('student'), (req, res) => {
   }
 });
 
+app.delete('/api/student/sick-leaves/:id', auth('student'), (req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+  const row=db.prepare("SELECT id,stored_name FROM sick_leaves WHERE id=? AND student_id=?").get(id,req.user.id);
+  if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+  const pending=db.prepare("DELETE FROM sick_leaves WHERE id=? AND student_id=? AND status='pending'").run(id,req.user.id);
+  if(!pending.changes)return res.status(409).json({error:'Hanya pengajuan yang masih menunggu yang dapat dihapus.'});
+  if(row.stored_name){try{fs.unlinkSync(path.join(sickLeaveDir,path.basename(row.stored_name)));}catch(e){if(e.code!=='ENOENT')console.error(e);}}
+  res.json({message:'Pengajuan izin sakit berhasil dihapus.'});
+});
+
 app.get('/api/student/sick-leaves', auth('student'), (req, res) => {
   const rows = db.prepare(
     'SELECT * FROM sick_leaves WHERE student_id=? ORDER BY created_at DESC, id DESC'
@@ -642,6 +626,48 @@ app.post('/api/student/annual-leaves', auth('student'), (req, res) => {
   try { const info=db.prepare('INSERT INTO annual_leaves (student_id,start_date,end_date,reason,file_name,stored_name,mime_type) VALUES (?,?,?,?,?,?,?)').run(req.user.id,startDate,endDate,reason.trim(),path.basename(fileName).slice(0,180),stored,mimeType); res.status(201).json({message:'Pengajuan Cuti Tahunan (CT) berhasil dikirim.',id:info.lastInsertRowid}); }
   catch(e){try{fs.unlinkSync(path.join(annualLeaveDir,stored))}catch{}; console.error(e); res.status(500).json({error:'Gagal menyimpan pengajuan cuti tahunan.'});}
 });
+
+app.patch('/api/student/annual-leaves/:id', auth('student'), (req,res)=>{
+ const id=Number(req.params.id),{startDate,endDate,reason,fileName,mimeType,fileData}=req.body||{};
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare('SELECT * FROM annual_leaves WHERE id=? AND student_id=?').get(id,req.user.id);
+ if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+ if(row.status!=='pending')return res.status(409).json({error:'Hanya pengajuan yang masih menunggu yang dapat diedit.'});
+ if(!validDate(startDate)||!validDate(endDate)||endDate<startDate)return res.status(400).json({error:'Tanggal cuti tidak valid.'});
+ if(typeof reason!=='string'||!reason.trim()||reason.trim().length>1000)return res.status(400).json({error:'Alasan cuti wajib diisi.'});
+ const sickOverlap=db.prepare("SELECT id FROM sick_leaves WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+ const dlOverlap=db.prepare("SELECT id FROM dl_requests WHERE student_id=? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,startDate,endDate);
+ const annualOverlap=db.prepare("SELECT id FROM annual_leaves WHERE student_id=? AND id<>? AND status IN ('pending','approved') AND NOT(end_date<? OR start_date>?)").get(req.user.id,id,startDate,endDate);
+ if(sickOverlap||dlOverlap||annualOverlap)return res.status(409).json({error:'Tanggal bertabrakan dengan pengajuan izin, cuti, atau dinas luar lainnya.'});
+ let newStored=null,newFileName=row.file_name,newMime=row.mime_type;
+ if(fileName!==undefined||mimeType!==undefined||fileData!==undefined){
+  if(typeof fileName!=='string'||typeof mimeType!=='string'||typeof fileData!=='string')return res.status(400).json({error:'Lampiran pengganti tidak lengkap.'});
+  const ext=path.extname(fileName).toLowerCase();
+  if(!Object.prototype.hasOwnProperty.call(sickMimeByExt,ext)||sickMimeByExt[ext]!==mimeType)return res.status(400).json({error:'Lampiran harus JPG, PNG, atau PDF.'});
+  const match=fileData.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+  if(!match||match[1]!==mimeType)return res.status(400).json({error:'Format lampiran tidak valid.'});
+  const buffer=Buffer.from(match[2],'base64');
+  if(!buffer.length||buffer.length>5*1024*1024)return res.status(400).json({error:'Ukuran lampiran maksimal 5 MB.'});
+  newStored=crypto.randomBytes(20).toString('hex')+ext;
+  try{fs.writeFileSync(path.join(annualLeaveDir,newStored),buffer,{flag:'wx'});}catch{return res.status(500).json({error:'Gagal menyimpan lampiran baru.'});}
+  newFileName=path.basename(fileName).slice(0,180);newMime=mimeType;
+ }
+ try{
+  db.prepare("UPDATE annual_leaves SET start_date=?,end_date=?,reason=?,file_name=?,stored_name=?,mime_type=? WHERE id=? AND student_id=? AND status='pending'").run(startDate,endDate,reason.trim(),newFileName,newStored||row.stored_name,newMime,id,req.user.id);
+  if(newStored){try{fs.unlinkSync(path.join(annualLeaveDir,row.stored_name));}catch{}}
+  res.json({message:'Pengajuan Cuti Tahunan berhasil diperbarui.'});
+ }catch(e){if(newStored){try{fs.unlinkSync(path.join(annualLeaveDir,newStored));}catch{}};console.error(e);res.status(500).json({error:'Gagal memperbarui pengajuan cuti tahunan.'});}
+});
+app.delete('/api/student/annual-leaves/:id', auth('student'), (req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare("SELECT * FROM annual_leaves WHERE id=? AND student_id=?").get(id,req.user.id);
+ if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
+ if(row.status!=='pending')return res.status(409).json({error:'Hanya pengajuan yang masih menunggu yang dapat dihapus.'});
+ db.prepare("DELETE FROM annual_leaves WHERE id=? AND student_id=? AND status='pending'").run(id,req.user.id);
+ try{fs.unlinkSync(path.join(annualLeaveDir,path.basename(row.stored_name)));}catch(e){if(e.code!=='ENOENT')console.error(e);}
+ res.json({message:'Pengajuan Cuti Tahunan berhasil dihapus.'});
+});
 app.get('/api/student/annual-leaves', auth('student'), (req,res)=>res.json(db.prepare('SELECT id,start_date,end_date,reason,status,admin_note,created_at,reviewed_at,file_name FROM annual_leaves WHERE student_id=? ORDER BY created_at DESC').all(req.user.id)));
 app.get('/api/admin/annual-leaves', auth('admin'), (req,res)=>res.json(db.prepare('SELECT a.*,s.nim,s.name FROM annual_leaves a JOIN students s ON s.id=a.student_id ORDER BY CASE a.status WHEN \'pending\' THEN 0 ELSE 1 END,a.created_at DESC').all()));
 app.get('/api/admin/annual-leaves/:id/file', auth('admin'), (req,res)=>{const row=db.prepare('SELECT file_name,stored_name,mime_type FROM annual_leaves WHERE id=?').get(Number(req.params.id)); if(!row)return res.status(404).json({error:'Lampiran tidak ditemukan.'}); const f=path.join(annualLeaveDir,row.stored_name); if(!fs.existsSync(f))return res.status(404).json({error:'Berkas tidak ditemukan.'}); res.setHeader('Content-Type',row.mime_type);res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(row.file_name));res.setHeader('X-Content-Type-Options','nosniff');res.sendFile(f);});
@@ -649,6 +675,17 @@ app.patch('/api/admin/annual-leaves/:id', auth('admin'), (req,res)=>{
  const id=Number(req.params.id),{status,adminNote}=req.body||{}; if(!Number.isInteger(id)||!['pending','approved','rejected'].includes(status))return res.status(400).json({error:'Keputusan tidak valid.'});
  const row=db.prepare('SELECT * FROM annual_leaves WHERE id=?').get(id);if(!row)return res.status(404).json({error:'Pengajuan tidak ditemukan.'});
  const tx=db.transaction(()=>{db.prepare('UPDATE annual_leaves SET status=?,admin_note=?,reviewed_at=CASE WHEN ?=\'pending\' THEN NULL ELSE CURRENT_TIMESTAMP END WHERE id=?').run(status,typeof adminNote==='string'?adminNote.trim().slice(0,500):null,status,id);db.prepare("DELETE FROM approved_leave_days WHERE source_type='annual' AND source_id=?").run(id);if(status==='approved'){let d=new Date(row.start_date+'T12:00:00Z'),end=new Date(row.end_date+'T12:00:00Z');for(;d<=end;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);db.prepare("INSERT OR REPLACE INTO approved_leave_days(student_id,leave_date,leave_code,source_type,source_id) VALUES(?,?,'CT','annual',?)").run(row.student_id,date,id);}}});tx();res.json({message:status==='approved'?'Cuti Tahunan disetujui dan disinkronkan ke kalender (CT).':status==='rejected'?'Cuti Tahunan ditolak.':'Pengajuan dikembalikan ke status menunggu.'});
+});
+
+app.delete('/api/admin/annual-leaves/:id',auth('admin'),(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID pengajuan tidak valid.'});
+ const row=db.prepare('SELECT id,stored_name FROM annual_leaves WHERE id=?').get(id);
+ if(!row)return res.status(404).json({error:'Pengajuan Cuti Tahunan tidak ditemukan.'});
+ db.prepare("DELETE FROM approved_leave_days WHERE source_type='annual' AND source_id=?").run(id);
+ db.prepare('DELETE FROM annual_leaves WHERE id=?').run(id);
+ if(row.stored_name){try{fs.unlinkSync(path.join(annualLeaveDir,path.basename(row.stored_name)));}catch(e){if(e.code!=='ENOENT')console.error(e);}}
+ res.json({message:'Pengajuan Cuti Tahunan berhasil dihapus.'});
 });
 
 app.get('/api/config', (req, res) => res.json({ points, radiusMeters: RADIUS_M, earliestCheckin, workStart, checkinDeadline: deadline, effectiveWorkMinutes, breakMinutes, fridayEffectiveWorkMinutes: 420, fridayBreakMinutes: 90, fridayCheckout: '16:00', timezone: 'Asia/Jakarta' }));
@@ -1316,13 +1353,14 @@ app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
       ).all(id).map(row => row.stored_name);
 
       const annualFiles = db.prepare('SELECT stored_name FROM annual_leaves WHERE student_id=?').all(id).map(row=>row.stored_name);
+      const dlFiles = db.prepare('SELECT stored_name FROM dl_requests WHERE student_id=? AND stored_name IS NOT NULL').all(id).map(row=>row.stored_name);
       const attendance = db.prepare('DELETE FROM attendance WHERE student_id=?').run(id);
       const sickLeaves = db.prepare('DELETE FROM sick_leaves WHERE student_id=?').run(id);
       const annualLeaves = db.prepare('DELETE FROM annual_leaves WHERE student_id=?').run(id);
       const dlRequests = db.prepare('DELETE FROM dl_requests WHERE student_id=?').run(id);
       db.prepare('DELETE FROM students WHERE id=?').run(id);
 
-      return { student, deletedAttendance: attendance.changes, deletedSickLeaves: sickLeaves.changes, files, annualFiles, deletedAnnualLeaves:annualLeaves.changes, deletedDLRequests:dlRequests.changes };
+      return { student, deletedAttendance: attendance.changes, deletedSickLeaves: sickLeaves.changes, files, annualFiles, dlFiles, deletedAnnualLeaves:annualLeaves.changes, deletedDLRequests:dlRequests.changes };
     });
 
     const result = removeStudent(studentId);
@@ -1336,6 +1374,7 @@ app.delete('/api/admin/students/:id', auth('admin'), (req, res) => {
     // Hapus lampiran privat milik mahasiswa setelah catatan basis data dihapus.
     for (const file of result.files) { try { fs.unlinkSync(path.join(sickLeaveDir,path.basename(file))); } catch (e) { if(e.code!=='ENOENT') console.error('Gagal menghapus lampiran CS:',e); } }
     for (const file of result.annualFiles) { try { fs.unlinkSync(path.join(annualLeaveDir,path.basename(file))); } catch (e) { if(e.code!=='ENOENT') console.error('Gagal menghapus lampiran CT:',e); } }
+    for (const file of result.dlFiles) { try { fs.unlinkSync(path.join(dlAttachmentDir,path.basename(file))); } catch (e) { if(e.code!=='ENOENT') console.error('Gagal menghapus lampiran DL:',e); } }
 
     res.json({
       message: `Mahasiswa ${result.student.name} berhasil dihapus permanen beserta ${result.deletedAttendance} catatan presensi dan ${result.deletedSickLeaves} pengajuan izin sakit.`,
