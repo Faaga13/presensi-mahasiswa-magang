@@ -1341,532 +1341,161 @@ body:has(#studentApp:not(.hidden)) > header.top {
   display: none !important;
 }
 
-/* HEADER DASHBOARD MAHASISWA */
+
+/* ===== DASHBOARD MAHASISWA: GAYA TERPADU ===== */
 .student-hero {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  padding: 25px 28px;
-  margin-bottom: 22px;
-  color: white;
-  border-radius: 22px;
-  background: linear-gradient(120deg,#102d50,#17649b);
-  box-shadow: 0 12px 28px rgba(16,45,80,.18);
-}
-
-.student-hero-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.student-hero-logo {
-  width: 52px;
-  height: 52px;
-  padding: 4px;
-  object-fit: contain;
-  background: white;
-  border-radius: 50%;
-}
-
-.student-hero-brand strong,
-.student-hero-brand small {
-  display: block;
-  color: white;
-  letter-spacing: .7px;
-}
-
-.student-hero-brand strong {
-  font-size: 13px;
-}
-
-.student-hero-brand small {
-  margin-top: 4px;
-  font-size: 11px;
-}
-
-.student-hero-content h2 {
-  margin: 8px 0;
-  color: white;
-  font-size: 28px;
-}
-
-.student-hero-content p {
-  margin: 5px 0 12px;
-  color: #dcecff;
-}
-
-.student-hero-greeting {
-  color: #c5e2ff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-
-.student-hero-nim {
-  display: inline-block;
-  padding: 8px 13px;
-  color: white;
-  background: rgba(255,255,255,.14);
-  border-radius: 20px;
-  font-size: 12px;
-}
-
-.student-hero-clock {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255,255,255,.2);
-  color: white;
-  font-size: 13px;
-}
-
-.student-hero-clock strong {
-  font-size: 18px;
-}
-
-@media(max-width:600px) {
-  .student-hero {
-    padding: 20px;
-    gap: 22px;
-    border-radius: 18px;
-  }
-
-  .student-hero-content h2 {
-    font-size: 23px;
-  }
-
-  .student-hero-clock {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
-.student-hero {
-  width: 88%;
-  max-width: 520px;
-  box-sizing: border-box;
-  margin: 0 auto 20px;
-  padding: 18px;
-  gap: 15px;
-  border-radius: 18px;
-}
-
-.student-hero-logo {
-  width: 44px;
-  height: 44px;
-}
-
-.student-hero-content h2 {
-  font-size: 22px;
-}
-
-.student-hero-content p {
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.student-hero-clock strong {
-  font-size: 16px;
-}
-
-.student-hero-nim {
-  font-size: 11px;
-  padding: 7px 10px;
-}
-
-/* TATA LETAK RINGKAS DASHBOARD */
-.student-overview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
   width: 100%;
-  max-width: 900px;
-  margin: 0 auto 24px;
-  align-items: stretch;
-}
-
-.student-today-card,
-.student-status-card {
+  max-width: 760px;
   box-sizing: border-box;
-  min-width: 0;
-  padding: 20px;
-  border-radius: 18px;
-}
-
-.student-today-card h3 {
-  font-size: 19px;
-  line-height: 1.4;
-}
-
-.student-status-main {
+  margin: 0 auto 18px;
+  padding: 20px 22px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.student-status-cell {
-  min-width: 0;
-  padding: 12px;
-  border-radius: 12px;
-  background: #f3f7fb;
-}
-
-.student-status-cell strong {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 17px;
-  margin: 7px 0;
-}
-
-.student-countdown {
-  margin-top: 16px;
-}
-
-.student-menu-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  max-width: 900px;
-}
-
-.student-menu-tile {
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-@media(max-width:650px) {
-  .student-overview-grid {
-    grid-template-columns: 1fr;
-    gap: 13px;
-  }
-
-  .student-today-card,
-  .student-status-card {
-    padding: 17px;
-  }
-
-  .student-menu-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-
-  .student-menu-tile {
-    padding: 11px;
-  }
-}
-
-@media(max-width:360px) {
-  .student-menu-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ===== DASHBOARD MAHASISWA MODERN ===== */
-
-.student-overview-grid {
-  gap: 18px;
-  max-width: 900px;
-}
-
-.student-today-card {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(145deg, #174c78, #123451) !important;
-  color: white !important;
-  border: none !important;
-  border-radius: 20px !important;
-  box-shadow: 0 8px 22px rgba(20, 55, 85, .13);
-}
-
-.student-today-card h3 {
-  color: white !important;
-  font-size: 21px;
-  font-weight: 800;
-}
-
-.student-today-card p {
-  color: #e0efff !important;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.student-today-card .schedule-type {
-  display: inline-block;
-  padding: 7px 13px;
-  margin: 5px 0;
-  border-radius: 30px;
-  background: rgba(255,255,255,.17);
-  color: white !important;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.student-status-card {
-  background: white !important;
-  border: 1px solid #e8eef5 !important;
-  border-radius: 20px !important;
-  box-shadow: 0 8px 22px rgba(20, 55, 85, .08);
-}
-
-.student-status-cell {
-  background: #f3f7fc !important;
-  border: 1px solid #e9eff6;
-  border-radius: 14px;
-}
-
-.student-status-cell small {
-  color: #64748b;
-  font-size: 11px;
-}
-
-.student-status-cell strong {
-  color: #173c56;
-  font-size: 19px;
-}
-
-.student-countdown {
-  padding: 15px;
-  background: #f2f7fc;
-  border-radius: 14px;
-}
-
-.student-countdown small,
-.student-countdown span {
-  display: block;
-  color: #64748b;
-  font-size: 12px;
-}
-
-.student-countdown strong {
-  display: block;
-  margin: 7px 0;
-  color: #174c78;
-  font-size: 19px;
-}
-
-.student-progress {
-  height: 8px;
-  margin-top: 12px;
-  overflow: hidden;
-  background: #dce7f1;
+  grid-template-columns: 1fr auto;
+  gap: 18px 22px;
+  align-items: center;
+  color: #fff;
+  background: linear-gradient(125deg, #123653, #17649b);
   border-radius: 20px;
+  box-shadow: 0 10px 26px rgba(18,54,83,.16);
 }
-
-.student-progress span {
-  height: 100%;
-  background: linear-gradient(90deg,#2486d1,#43b5d9);
-  border-radius: 20px;
-}
-
-/* MENU LAYANAN */
-
-.student-menu-grid {
-  gap: 13px;
-}
-
-.student-menu-tile {
+.student-hero-brand {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 76px;
-  padding: 14px;
-  text-align: left;
-  background: white !important;
-  border: 1px solid #e8eef5 !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 13px rgba(20,55,85,.05);
-  transition: transform .2s ease, box-shadow .2s ease;
+  gap: 11px;
 }
-
-.student-menu-tile:active {
-  transform: scale(.98);
-}
-
-.student-menu-icon {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-  background: #e8f2ff;
-  font-size: 21px;
-}
-
-.student-menu-tile strong {
-  display: block;
-  color: #173c56;
-  font-size: 13px;
-}
-
-.student-menu-tile small {
-  display: block;
-  margin-top: 5px;
-  color: #718096;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-@media(max-width:650px) {
-  .student-overview-grid {
-    gap: 14px;
-  }
-
-  .student-today-card,
-  .student-status-card {
-    border-radius: 17px !important;
-  }
-}
-
-/* NAVIGASI BAWAH MAHASISWA */
-.student-bottom-nav {
-  position: fixed;
-  z-index: 999;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  width: calc(100% - 28px);
-  max-width: 520px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  padding: 9px 7px;
-  background: rgba(255,255,255,.97);
-  border: 1px solid #e6edf5;
-  border-radius: 20px;
-  box-shadow: 0 8px 30px rgba(20,45,75,.16);
-  box-sizing: border-box;
-}
-
-.student-bottom-nav button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 8px 2px;
-  border: none;
-  border-radius: 13px;
-  background: transparent;
-  color: #8391a3;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.student-bottom-nav button span {
-  font-size: 22px;
-  line-height: 1;
-}
-
-.student-bottom-nav button.active {
-  color: #17649b;
-  background: #eaf4ff;
-}
-
-.student-bottom-nav button.active span {
-  color: #17649b;
-}
-
-#studentApp {
-  padding-bottom: 100px;
-}
-
-@media(min-width:768px) {
-  .student-bottom-nav {
-    bottom: 20px;
-  }
-}
-
-/* JUDUL MENU LAYANAN */
-.student-dashboard h3 {
-  color: #173c56;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -.3px;
-}
-
-.student-menu-grid {
-  margin-top: 14px;
-}
-
-.student-menu-tile {
-  min-height: 82px;
-  padding: 13px;
-  border-radius: 17px !important;
-  transition: all .2s ease;
-}
-
-.student-menu-tile:hover {
-  border-color: #b8d8f5 !important;
-  box-shadow: 0 7px 18px rgba(23,100,155,.10);
-}
-
-.student-menu-icon {
+.student-hero-logo {
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  padding: 4px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 50%;
 }
+.student-hero-brand strong,
+.student-hero-brand small { display:block; color:#fff; }
+.student-hero-brand strong { font-size:12px; letter-spacing:.8px; }
+.student-hero-brand small { margin-top:3px; font-size:10px; letter-spacing:.7px; }
+.student-hero-content { min-width:0; }
+.student-hero-greeting { color:#c9e4fa; font-size:10px; font-weight:800; letter-spacing:1.3px; }
+.student-hero-content h2 { margin:7px 0; color:#fff; font-size:23px; line-height:1.25; }
+.student-hero-content p { margin:0 0 10px; color:#e0efff; font-size:13px; }
+.student-hero-nim { display:inline-block; padding:7px 10px; color:#fff; background:rgba(255,255,255,.14); border-radius:20px; font-size:11px; }
+.student-hero-clock { display:flex; flex-direction:column; gap:5px; align-items:flex-end; color:#fff; font-size:11px; text-align:right; }
+.student-hero-clock strong { font-size:17px; }
 
-.student-menu-tile strong {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.student-menu-tile small {
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-/* KERANGKA KONTEN BERANDA */
 #studentDashboardHome {
-  width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 16px;
-  box-sizing: border-box;
+  width:100%;
+  max-width:960px;
+  margin:0 auto;
+  padding:0 14px 22px;
+  box-sizing:border-box;
 }
-
-#studentDashboardHome > div {
-  min-width: 0;
+.student-overview-grid {
+  display:grid;
+  grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);
+  gap:14px;
+  width:100%;
+  max-width:900px;
+  margin:0 auto 22px;
+  align-items:stretch;
 }
-
-#studentDashboardHome h3 {
-  margin-top: 0;
+.student-today-card,
+.student-status-card {
+  min-width:0;
+  box-sizing:border-box;
+  padding:18px;
+  border-radius:18px !important;
+  box-shadow:0 6px 20px rgba(20,55,85,.08);
 }
-
-.student-hero {
-  width: 100%;
-  max-width: 520px;
-  margin-left: auto;
-  margin-right: auto;
+.student-today-card {
+  color:#fff !important;
+  background:linear-gradient(145deg,#174c78,#123451) !important;
+  border:0 !important;
 }
+.student-today-card h3 { color:#fff !important; font-size:19px; line-height:1.35; }
+.student-today-card p { color:#e0efff !important; font-size:12px; line-height:1.55; }
+.student-today-card .schedule-type { display:inline-block; padding:6px 11px; border-radius:20px; background:rgba(255,255,255,.16); color:#fff !important; font-size:11px; font-weight:800; }
+.student-status-card { background:#fff !important; border:1px solid #e7edf4 !important; }
+.student-status-main { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.student-status-cell { min-width:0; padding:11px; background:#f3f7fb; border:1px solid #e9eff6; border-radius:13px; }
+.student-status-cell strong { display:block; margin:6px 0; color:#173c56; font-size:17px; overflow-wrap:anywhere; }
+.student-status-cell small { color:#64748b; font-size:10px; }
+.student-countdown { margin-top:13px; padding:13px; background:#f2f7fc; border-radius:13px; }
+.student-countdown small,.student-countdown span { display:block; color:#64748b; font-size:11px; }
+.student-countdown strong { display:block; margin:6px 0; color:#174c78; font-size:17px; }
+.student-progress { height:7px; margin-top:10px; overflow:hidden; background:#dce7f1; border-radius:20px; }
+.student-progress span { display:block; height:100%; background:linear-gradient(90deg,#2486d1,#43b5d9); border-radius:20px; }
 
-.student-overview-grid,
-.student-menu-grid {
-  width: 100%;
-  box-sizing: border-box;
+#studentDashboardHome > div:last-child { max-width:900px; margin:0 auto; }
+#studentDashboardHome > div:last-child > h3 { margin:0 0 12px !important; color:#173c56; font-size:18px; }
+.student-menu-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:12px; }
+.student-menu-tile {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  min-height:76px;
+  box-sizing:border-box;
+  padding:12px;
+  text-align:left;
+  background:#fff !important;
+  border:1px solid #e7edf4 !important;
+  border-radius:15px !important;
+  box-shadow:0 4px 13px rgba(20,55,85,.05);
 }
+.student-menu-icon { display:flex; flex:0 0 42px; width:42px; height:42px; align-items:center; justify-content:center; border-radius:13px; background:#e8f2ff; font-size:20px; }
+.student-menu-tile strong { display:block; color:#173c56; font-size:12px; }
+.student-menu-tile small { display:block; margin-top:4px; color:#718096; font-size:10px; line-height:1.4; }
 
-@media(max-width:600px) {
-  #studentDashboardHome {
-    padding: 0 12px;
-  }
+.student-bottom-nav {
+  position:fixed;
+  z-index:9999;
+  left:50%;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  display:none;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:3px;
+  width:calc(100% - 24px);
+  max-width:520px;
+  padding:7px 5px;
+  box-sizing:border-box;
+  background:rgba(255,255,255,.97);
+  border:1px solid #e3eaf2;
+  border-radius:18px;
+  box-shadow:0 8px 28px rgba(20,45,75,.16);
+  backdrop-filter:blur(12px);
+}
+.student-bottom-nav button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  padding:7px 2px;
+  color:#8391a3;
+  background:transparent;
+  border:0;
+  border-radius:12px;
+  font-size:10px;
+  font-weight:700;
+}
+.student-bottom-nav button span { font-size:20px; line-height:1; }
+.student-bottom-nav button.active { color:#17649b; background:#eaf4ff; }
+#studentApp { padding-bottom:90px; }
 
-  .student-hero {
-    padding: 17px;
-  }
-
-  .student-menu-grid {
-    gap: 10px;
-  }
+@media(max-width:700px) {
+  .student-bottom-nav { display:grid; }
+  .student-overview-grid { grid-template-columns:1fr; gap:12px; }
+  #studentDashboardHome { padding:0 12px 22px; }
+  .student-hero { grid-template-columns:1fr; gap:14px; padding:17px; border-radius:17px; }
+  .student-hero-clock { align-items:flex-start; text-align:left; padding-top:10px; border-top:1px solid rgba(255,255,255,.2); }
+}
+@media(max-width:370px) {
+  .student-menu-grid { grid-template-columns:1fr; }
+  .student-status-main { grid-template-columns:1fr 1fr; }
 }
 
 </style>
@@ -1950,7 +1579,6 @@ body:has(#studentApp:not(.hidden)) > header.top {
       <strong id="studentLiveClock">--:--:-- WIB</strong>
     </div>
   </div>
-</div>
 
   <div class="student-overview-grid">
     <div class="student-today-card"><div style="opacity:.85;font-size:12px;font-weight:700">JADWAL HARI INI</div><h3 id="todayScheduleDate">Memuat jadwal…</h3><span class="schedule-type" id="todayScheduleType">Memeriksa…</span><p id="todayWorkHours">Jam kerja akan ditampilkan di sini.</p><p id="todayFlexInfo">Istirahat/flexi time akan ditampilkan di sini.</p></div>
