@@ -1538,6 +1538,62 @@ body:has(#studentApp:not(.hidden)) > header.top {
 .location-attendance-actions button{min-height:44px;}
 @media(max-width:650px){.app-topbar{align-items:flex-start;flex-direction:column;padding:15px 14px;gap:10px}.portal-switcher{width:100%;box-sizing:border-box}.portal-switcher .tabs{width:100%}.portal-switcher .tabs button{flex:1;padding:9px 5px;font-size:11px}.student-hero-content{padding-right:0}.student-today-inline{margin-top:12px}.location-attendance-actions{grid-template-columns:1fr 1fr}}
 
+
+/* Pemindai QR berada tepat di atas tombol masuk/pulang */
+.scan-panel {
+  margin: 16px 0 12px;
+  padding: 14px;
+  border: 1px solid #d7e5f3;
+  border-radius: 16px;
+  background: #f5f9ff;
+}
+.scan-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #173c56;
+  font-size: 14px;
+}
+.scan-panel video {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  max-height: 320px;
+  margin: 0 auto;
+  object-fit: cover;
+  border-radius: 13px;
+  background: #101820;
+}
+.scan-close {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+}
+.location-attendance-actions .scan-choice {
+  flex: 1 1 180px;
+  min-height: 56px;
+  border: 2px solid #17649b;
+  background: #17649b;
+  color: #fff;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.location-attendance-actions .scan-choice:not(.is-active) {
+  background: #fff;
+  color: #17649b;
+}
+.location-attendance-actions .scan-choice.is-active {
+  background: #0d3658;
+  border-color: #f0a928;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(240,169,40,.22);
+  transform: translateY(-1px);
+}
+@media(max-width:520px) {
+  .scan-panel-heading { align-items: flex-start; flex-direction: column; }
+  .scan-close { align-self: flex-end; }
+  .location-attendance-actions .scan-choice { flex-basis: 100%; }
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1647,9 +1703,19 @@ body:has(#studentApp:not(.hidden)) > header.top {
   <button class="secondary" id="refreshStudentLocation" onclick="refreshStudentLocation()">
     ↻ Perbarui Posisi Saya
   </button>
+
+  <!-- Kamera tampil tepat di atas pilihan Presensi Masuk/Pulang -->
+  <div id="scanArea" class="scan-panel hidden">
+    <div class="scan-panel-heading">
+      <strong id="scanLabel">Arahkan kamera ke QR presensi</strong>
+      <button class="secondary scan-close" onclick="stopScan()">Tutup kamera</button>
+    </div>
+    <video id="scanVideo" playsinline></video>
+  </div>
+
   <div class="attendance-actions location-attendance-actions" id="wfoAttendanceActions">
-    <button onclick="startScan('masuk')">📥 Presensi Masuk</button>
-    <button class="secondary" onclick="startScan('pulang')">📤 Presensi Pulang</button>
+    <button type="button" id="wfoCheckinScanBtn" class="scan-choice" onclick="startScan('masuk')">📥 Presensi Masuk</button>
+    <button type="button" id="wfoCheckoutScanBtn" class="scan-choice" onclick="startScan('pulang')">📤 Presensi Pulang</button>
   </div>
 
   <div id="studentLocationInfo" class="notice">
@@ -1716,14 +1782,6 @@ body:has(#studentApp:not(.hidden)) > header.top {
     <p>Batas masuk tepat waktu sampai 08.30 WIB.</p>
   </div>
 
-
-  <div id="scanArea" class="hidden">
-    <p id="scanLabel"></p>
-    <video id="scanVideo" playsinline></video>
-    <div class="actions">
-      <button class="secondary" onclick="stopScan()">Tutup kamera</button>
-    </div>
-  </div>
 
   <div id="studentMsg"></div>
 </div>
@@ -2401,9 +2459,25 @@ async function refreshStudentLocation(){
  }catch(e){$('studentLocationInfo').textContent=e.message;$('studentLocationInfo').className='notice error'}
  finally{btn.disabled=false;btn.textContent='⌖ Perbarui Posisi Saya'}
 }
-async function startScan(type){scanType=type;if(!('BarcodeDetector'in window)){msg('studentMsg','Browser ini belum mendukung pemindaian QR otomatis. Gunakan Chrome Android terbaru.','error');return}try{detector=new BarcodeDetector({formats:['qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('scanVideo').srcObject=stream;await $('scanVideo').play();$('scanArea').classList.remove('hidden');$('scanLabel').textContent='Arahkan kamera ke QR presensi untuk '+type+'.';scanActive=true;scanLoop()}catch(e){msg('studentMsg','Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan aplikasi menggunakan HTTPS. '+e.message,'error')}}
+async function startScan(type){
+ scanType=type;
+ if(!('BarcodeDetector'in window)){msg('studentMsg','Browser ini belum mendukung pemindaian QR otomatis. Gunakan Chrome Android terbaru.','error');return}
+ try{
+  if(stream)stopScan();
+  detector=new BarcodeDetector({formats:['qr_code']});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  $('scanVideo').srcObject=stream;
+  await $('scanVideo').play();
+  $('scanLabel').textContent='Arahkan kamera ke QR presensi untuk '+(type==='masuk'?'Presensi Masuk':'Presensi Pulang')+'.';
+  $('scanArea').classList.remove('hidden');
+  $('wfoCheckinScanBtn').classList.toggle('is-active',type==='masuk');
+  $('wfoCheckoutScanBtn').classList.toggle('is-active',type==='pulang');
+  $('scanArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+  scanActive=true;scanLoop();
+ }catch(e){stopScan();msg('studentMsg','Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan aplikasi menggunakan HTTPS. '+e.message,'error')}
+}
 async function scanLoop(){if(!scanActive)return;try{const codes=await detector.detect($('scanVideo'));if(codes.length&&codes[0].rawValue){scanActive=false;const qrToken=codes[0].rawValue;stopScan();await submitAttendance(qrToken);return}}catch(e){}requestAnimationFrame(scanLoop)}
-function stopScan(){scanActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('scanArea').classList.add('hidden')}
+function stopScan(){scanActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const video=$('scanVideo');if(video)video.srcObject=null;const area=$('scanArea');if(area)area.classList.add('hidden');$('wfoCheckinScanBtn')?.classList.remove('is-active');$('wfoCheckoutScanBtn')?.classList.remove('is-active')}
 function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(Error('Perangkat tidak mendukung GPS.'));navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(Error('Gagal mendapatkan lokasi GPS: '+e.message)),{enableHighAccuracy:true,timeout:15000,maximumAge:0})})}
 async function submitAttendance(qrToken){try{msg('studentMsg','Memeriksa GPS dan QR Code…');const pos=await getPosition();const d=await api('/api/attendance',{method:'POST',body:JSON.stringify({qrToken,type:scanType,...pos})});msg('studentMsg',`${d.message} ${d.time} WIB · ${d.status} · ${d.point} · Jarak ${d.distanceMeters} m${d.expectedCheckout?' · Target pulang '+d.expectedCheckout+' WIB':''}${d.actualWorkMinutes!=null?' · Durasi aktual '+Math.floor(d.actualWorkMinutes/60)+'j '+(d.actualWorkMinutes%60)+'m':''}`,'success');loadHistory()}catch(e){msg('studentMsg',e.message,'error')}}
 
