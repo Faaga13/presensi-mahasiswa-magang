@@ -1446,6 +1446,429 @@ body:has(#studentApp:not(.hidden)) > header.top {
   }
 }
 
+.student-hero {
+  width: 88%;
+  max-width: 520px;
+  box-sizing: border-box;
+  margin: 0 auto 20px;
+  padding: 18px;
+  gap: 15px;
+  border-radius: 18px;
+}
+
+.student-hero-logo {
+  width: 44px;
+  height: 44px;
+}
+
+.student-hero-content h2 {
+  font-size: 22px;
+}
+
+.student-hero-content p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.student-hero-clock strong {
+  font-size: 16px;
+}
+
+.student-hero-nim {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+
+/* TATA LETAK RINGKAS DASHBOARD */
+.student-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 24px;
+  align-items: stretch;
+}
+
+.student-today-card,
+.student-status-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 18px;
+}
+
+.student-today-card h3 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.student-status-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.student-status-cell {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f3f7fb;
+}
+
+.student-status-cell strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  margin: 7px 0;
+}
+
+.student-countdown {
+  margin-top: 16px;
+}
+
+.student-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 900px;
+}
+
+.student-menu-tile {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media(max-width:650px) {
+  .student-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .student-today-card,
+  .student-status-card {
+    padding: 17px;
+  }
+
+  .student-menu-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .student-menu-tile {
+    padding: 11px;
+  }
+}
+
+@media(max-width:360px) {
+  .student-menu-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== DASHBOARD MAHASISWA MODERN ===== */
+
+.student-overview-grid {
+  gap: 18px;
+  max-width: 900px;
+}
+
+.student-today-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #174c78, #123451) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px rgba(20, 55, 85, .13);
+}
+
+.student-today-card h3 {
+  color: white !important;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.student-today-card p {
+  color: #e0efff !important;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.student-today-card .schedule-type {
+  display: inline-block;
+  padding: 7px 13px;
+  margin: 5px 0;
+  border-radius: 30px;
+  background: rgba(255,255,255,.17);
+  color: white !important;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.student-status-card {
+  background: white !important;
+  border: 1px solid #e8eef5 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px rgba(20, 55, 85, .08);
+}
+
+.student-status-cell {
+  background: #f3f7fc !important;
+  border: 1px solid #e9eff6;
+  border-radius: 14px;
+}
+
+.student-status-cell small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.student-status-cell strong {
+  color: #173c56;
+  font-size: 19px;
+}
+
+.student-countdown {
+  padding: 15px;
+  background: #f2f7fc;
+  border-radius: 14px;
+}
+
+.student-countdown small,
+.student-countdown span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.student-countdown strong {
+  display: block;
+  margin: 7px 0;
+  color: #174c78;
+  font-size: 19px;
+}
+
+.student-progress {
+  height: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: #dce7f1;
+  border-radius: 20px;
+}
+
+.student-progress span {
+  height: 100%;
+  background: linear-gradient(90deg,#2486d1,#43b5d9);
+  border-radius: 20px;
+}
+
+/* MENU LAYANAN */
+
+.student-menu-grid {
+  gap: 13px;
+}
+
+.student-menu-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 14px;
+  text-align: left;
+  background: white !important;
+  border: 1px solid #e8eef5 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 13px rgba(20,55,85,.05);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.student-menu-tile:active {
+  transform: scale(.98);
+}
+
+.student-menu-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: #e8f2ff;
+  font-size: 21px;
+}
+
+.student-menu-tile strong {
+  display: block;
+  color: #173c56;
+  font-size: 13px;
+}
+
+.student-menu-tile small {
+  display: block;
+  margin-top: 5px;
+  color: #718096;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media(max-width:650px) {
+  .student-overview-grid {
+    gap: 14px;
+  }
+
+  .student-today-card,
+  .student-status-card {
+    border-radius: 17px !important;
+  }
+}
+
+/* NAVIGASI BAWAH MAHASISWA */
+.student-bottom-nav {
+  position: fixed;
+  z-index: 999;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 9px 7px;
+  background: rgba(255,255,255,.97);
+  border: 1px solid #e6edf5;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(20,45,75,.16);
+  box-sizing: border-box;
+}
+
+.student-bottom-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 2px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: #8391a3;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.student-bottom-nav button span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.student-bottom-nav button.active {
+  color: #17649b;
+  background: #eaf4ff;
+}
+
+.student-bottom-nav button.active span {
+  color: #17649b;
+}
+
+#studentApp {
+  padding-bottom: 100px;
+}
+
+@media(min-width:768px) {
+  .student-bottom-nav {
+    bottom: 20px;
+  }
+}
+
+/* JUDUL MENU LAYANAN */
+.student-dashboard h3 {
+  color: #173c56;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.student-menu-grid {
+  margin-top: 14px;
+}
+
+.student-menu-tile {
+  min-height: 82px;
+  padding: 13px;
+  border-radius: 17px !important;
+  transition: all .2s ease;
+}
+
+.student-menu-tile:hover {
+  border-color: #b8d8f5 !important;
+  box-shadow: 0 7px 18px rgba(23,100,155,.10);
+}
+
+.student-menu-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}
+
+.student-menu-tile strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.student-menu-tile small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* KERANGKA KONTEN BERANDA */
+#studentDashboardHome {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+#studentDashboardHome > div {
+  min-width: 0;
+}
+
+#studentDashboardHome h3 {
+  margin-top: 0;
+}
+
+.student-hero {
+  width: 100%;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.student-overview-grid,
+.student-menu-grid {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media(max-width:600px) {
+  #studentDashboardHome {
+    padding: 0 12px;
+  }
+
+  .student-hero {
+    padding: 17px;
+  }
+
+  .student-menu-grid {
+    gap: 10px;
+  }
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 
@@ -1503,7 +1926,7 @@ body:has(#studentApp:not(.hidden)) > header.top {
   <div class="student-hero">
     <div class="student-hero-brand">
       <img
-        src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Coat_of_arms_of_Central_Java.svg/120px-Coat_of_arms_of_Central_Java.svg.png"
+        src="https://commons.wikimedia.org/wiki/Special:FilePath/Coat_of_arms_of_Central_Java.svg"
         alt="Logo Pemerintah Provinsi Jawa Tengah"
         class="student-hero-logo"
       />
@@ -2186,6 +2609,7 @@ function renderStudentScheduleCalendar(personalDays){
 function renderStudentToday(d){
  const t=d.today||{}; const date=new Date(t.date+'T12:00:00+07:00');
  $('studentGreetingName').textContent=d.user?.name||'Mahasiswa';
+  $('studentNimHero').textContent=d.user?.nim||'-';
  $('todayScheduleDate').textContent=date.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
  $('todayScheduleType').textContent=t.scheduleType||'WFO';
  const wfh=t.scheduleType==='WFH'; const off=t.scheduleType==='OFF';
